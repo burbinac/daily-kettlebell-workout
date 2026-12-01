@@ -120,6 +120,11 @@ const CUE_ALIAS: Record<string, string> = {
   "Easy swings": "Two-hand swing",
 };
 
+// The library name for a variant ("Hip bridges" -> "Hip bridge"). Unknown names pass through.
+export function canonicalMoveName(name: string): string {
+  return CUE_ALIAS[name] || name;
+}
+
 export function formCueFor(name: string): FormCue | null {
   if (CUES[name]) return CUES[name];
   const alias = CUE_ALIAS[name];
