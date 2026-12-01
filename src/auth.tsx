@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, redirectUrl, SHARE_URL } from "./supabase";
-import { startSync, stopSync } from "./sync";
+import { flushSync, startSync, stopSync } from "./sync";
 
 const C = {
   base: "#12151A",
@@ -296,7 +296,7 @@ export function AccountRows(props: { rowStyle: CSSProperties; btnStyle: CSSPrope
           <div style={{ fontSize: 12, color: props.subColor, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{email ? email : "Not signed in"}</div>
         </div>
         {email ? (
-          <button onClick={() => void supabase.auth.signOut()} style={plainBtn}>
+          <button onClick={() => void flushSync().then(() => supabase.auth.signOut())} style={plainBtn}>
             Sign out
           </button>
         ) : (
