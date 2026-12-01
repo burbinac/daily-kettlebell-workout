@@ -4,6 +4,9 @@ import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, 
 import { loadCoach, saveCoach, coachDemo } from "./coach";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
+import { AMRAP_WEEK, DAY_1, addAmrapLog, loadAmrapLogs, saveAmrapLogs } from "./amrap";
+import type { AmrapLog } from "./amrap";
+import { AmrapScreen } from "./amrap-ui";
 import type { ProgSession, Track } from "./beginner";
 
 type DayKey = "A" | "B" | "C";
@@ -1952,6 +1955,7 @@ export default function App() {
     };
   }, []);
   const [sessionLogs, setSessionLogs] = useState<SessionLog[]>(() => loadSessionLogs());
+  const [amrapLogs, setAmrapLogs] = useState<AmrapLog[]>(() => loadAmrapLogs());
   const [guideSheet, setGuideSheet] = useState<null | "weights" | "rounds">(null);
   const [sheetUnit, setSheetUnit] = useState<"kg" | "lb">(() => loadUnit());
   const [sheetWeights, setSheetWeights] = useState<Record<string, number>>({});
@@ -3050,7 +3054,35 @@ export default function App() {
     );
   };
 
-  const workoutScreen = () => sessionWrap(
+  const amrapScreen = () => (
+    <AmrapScreen
+      day={DAY_1}
+      coach={coach}
+      header={
+        <div style={{ display: "contents" }}>
+          <div className="kb-coach-card">
+            <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
+            <CoachIntro coach={coach} />
+          </div>
+          <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
+        </div>
+      }
+      warmup={WARMUP}
+      cooldown={COOLDOWN}
+      logs={amrapLogs}
+      muscleSrc={thumbOf}
+      palette={{ base: theme.bg.base, subtle: theme.bg.subtle, fill: theme.fill.secondary, text: theme.text.primary, sub: theme.text.secondary, shadow: theme.shadow.card }}
+      sound={{ speak, beep, tick, unlock: unlockAudio, release: releaseAudio, hush }}
+      onSave={(entry: AmrapLog) => {
+        const next = addAmrapLog(amrapLogs, entry);
+        setAmrapLogs(next);
+        saveAmrapLogs(next);
+        markToday();
+      }}
+    />
+  );
+
+  const workoutScreen = () => track === "amrap" ? amrapScreen() : sessionWrap(
     <div className={"kb-workout" + (runPhase === "run" ? " kb-running" : "")} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {runPhase === "run" ? null : (
         <div style={{ display: "contents" }}>
@@ -3372,12 +3404,12 @@ export default function App() {
         <div style={eyebrow}>Your week</div>
         <h1 style={bigTitle}>Plan</h1>
         <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          {track === "form" ? "Form First, weeks 1–2. About 15 minutes. The full 3-day routine is still here when you switch back." : "Three sessions on repeat, with Sunday off. Or switch to Form First for a lighter first two weeks."}
+          {track === "amrap" ? "4 × 5-minute AMRAP, every day of the week. Day 1 is ready; Days 2–7 are coming next." : track === "form" ? "Form First, weeks 1–2. About 15 minutes. The full 3-day routine is still here when you switch back." : "Three sessions on repeat, with Sunday off. Or switch to Form First for a lighter first two weeks."}
         </div>
       </div>
       <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
       <div className="kb-plan-week" style={{ ...card, padding: "4px 20px" }}>
-        {(track === "form" ? FORM_WEEK : WEEK).map((row: string[], i: number) => listRow(row[0], row[1], "k" + String(i), i === (track === "form" ? FORM_WEEK : WEEK).length - 1))}
+        {(track === "amrap" ? AMRAP_WEEK : track === "form" ? FORM_WEEK : WEEK).map((row: string[], i: number, all: string[][]) => listRow(row[0], row[1], "k" + String(i), i === all.length - 1))}
       </div>
       <div style={card}>
         <div style={eyebrow}>Your swaps</div>

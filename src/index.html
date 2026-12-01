@@ -260,6 +260,18 @@
     .kb-fig-body { animation: none; }
   }
 
+  /* 7-day plan, desktop: coach on the left, plan and Start on the right; in a session, clock left and move right. */
+  @media (min-width: 1100px) {
+    .kb-amrap { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 24px !important; align-items: start; }
+    .kb-amrap > .kb-amrap-title { grid-column: 1 / -1; }
+    .kb-amrap-plan { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kb-amrap-run { max-width: 1180px !important; display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px !important; align-items: start; }
+    .kb-amrap-run > .kb-amrap-top { grid-column: 1 / -1; }
+    .kb-amrap-run > .kb-amrap-clock, .kb-amrap-run > .kb-amrap-note { grid-column: 1; }
+    .kb-amrap-run > .kb-amrap-move { grid-column: 2; grid-row: 2 / span 2; }
+    .kb-amrap-run:not(:has(> .kb-amrap-clock)) > .kb-amrap-move { grid-column: 1 / -1; grid-row: auto; max-width: 720px; justify-self: center; width: 100%; box-sizing: border-box; }
+  }
+
   /* AI coach portraits, swing demo, and intro. The frame reserves its box before the video loads. */
   .kb-coach-card { display: flex; flex-direction: column; gap: 12px; }
   .kb-coach-pick { display: flex; flex-direction: column; gap: 8px; }

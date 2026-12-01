@@ -2,7 +2,7 @@
 // Pure helpers stay free of the app's stored keys so existing logs and settings are untouched.
 import type { CSSProperties } from "react";
 
-export type Track = "full" | "form";
+export type Track = "full" | "form" | "amrap";
 
 export const TRACK_KEY = "kettlebell-track-v1";
 export const BELL_KEY = "kettlebell-bell-kg-v1";
@@ -272,7 +272,8 @@ export const FORM_WEEK: string[][] = [
 
 export function loadTrack(): Track {
   try {
-    return localStorage.getItem(TRACK_KEY) === "form" ? "form" : "full";
+    const saved = localStorage.getItem(TRACK_KEY);
+    return saved === "form" || saved === "amrap" ? saved : "full";
   } catch {
     return "full";
   }
@@ -411,6 +412,7 @@ export function TrackToggle(props: { track: Track; onChange: (track: Track) => v
   const options: { id: Track; label: string }[] = [
     { id: "full", label: "Full routine" },
     { id: "form", label: "Form First" },
+    { id: "amrap", label: "7-day plan" },
   ];
   return (
     <div aria-label="Training track" style={{ display: "flex", background: "rgba(47, 58, 71, 0.9)", borderRadius: 16, padding: 4, gap: 4 }}>
