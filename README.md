@@ -2,7 +2,8 @@
 
 A three-day kettlebell workout app (Day 1/2/3 plans, swipeable step bubbles, guided full session with
 coach voice and beeps, exercise Library with pictures, progress streak). It is a single static page:
-`index.html` + `app.js`. Exercise pictures and voice clips are embedded in `app.js` as data URIs.
+`index.html` + `app.js`. Voice clips are in `voice-clips.js`, loaded after the app is on screen, and
+exercise pictures are static files in `muscles/` (source in `src/muscles/`, copied by the build).
 Coach portraits and the two-hand swing videos are static files in `coaches/` (source in
 `src/coaches/`, copied by the build). To add a later clip, drop in `female-<slug>.mp4` and
 `male-<slug>.mp4` with matching `.jpg` posters and register the move in `src/coach.ts`.
@@ -27,7 +28,8 @@ npm install
 npm run build
 ```
 
-This bundles `src/main.tsx` (React 18 + `src/App.tsx`) with esbuild into `dist/app.js`, copies
+This bundles `src/main.tsx` (React 18 + `src/App.tsx`) with esbuild into `dist/app.js` and
+`src/voice-clips.ts` into `dist/voice-clips.js`, copies
 `src/index.html` to `dist/`, and refreshes the root `index.html` and `app.js`. A host with a build
 step can use build command `npm run build` and output directory `dist`.
 
