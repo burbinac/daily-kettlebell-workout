@@ -3,8 +3,77 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { FormDemo } from "./beginner";
-import { COACHES, coachDemo, coachIntro, coachLabel } from "./coach";
-import type { CoachClip, CoachId } from "./coach";
+import { COACHES, coachDemo, coachIntro, coachLabel, loadTiming } from "./coach";
+import type { ClipTiming, CoachClip, CoachId, TimingManifest } from "./coach";
+
+// Loads coaches/timing.json once and re-renders the caller when it arrives, so new clips appear.
+export function useCoachTiming(): TimingManifest | null {
+  const [timing, setTiming] = useState<TimingManifest | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadTiming().then((t) => {
+      if (live) setTiming(t);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return timing;
+}
+
+type FrameVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (cb: () => void) => number;
+  cancelVideoFrameCallback?: (id: number) => void;
+};
+
+// Runs onFrame on every decoded video frame, or every screen frame where Safari lacks
+// requestVideoFrameCallback. Returns a stop function.
+function watchFrames(video: FrameVideo, onFrame: () => void): () => void {
+  let id = 0;
+  let stopped = false;
+  const useVideoFrames = typeof video.requestVideoFrameCallback === "function";
+  const next = () => {
+    if (stopped) return;
+    onFrame();
+    id = useVideoFrames && video.requestVideoFrameCallback ? video.requestVideoFrameCallback(next) : requestAnimationFrame(next);
+  };
+  next();
+  return () => {
+    stopped = true;
+    if (useVideoFrames && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(id);
+    else cancelAnimationFrame(id);
+  };
+}
+
+// Holds playback inside [loopStart, loopEnd] so the coach and any rep count stay frame-locked.
+function useLoopWindow(ref: { current: HTMLVideoElement | null }, timing: ClipTiming | undefined, src: string) {
+  useEffect(() => {
+    const v = ref.current as FrameVideo | null;
+    if (!v || !timing) return;
+    const toStart = () => {
+      try {
+        v.currentTime = timing.loopStart;
+      } catch {
+        // metadata not loaded yet
+      }
+    };
+    const keepInside = () => {
+      if (!v.seeking && (v.currentTime >= timing.loopEnd || v.currentTime < timing.loopStart)) toStart();
+    };
+    if (v.readyState >= 1) toStart();
+    v.addEventListener("loadedmetadata", toStart);
+    // Backups for when frame callbacks pause (hidden tab, seek): the browser's own time events.
+    v.addEventListener("timeupdate", keepInside);
+    v.addEventListener("seeked", keepInside);
+    const stop = watchFrames(v, keepInside);
+    return () => {
+      stop();
+      v.removeEventListener("loadedmetadata", toStart);
+      v.removeEventListener("timeupdate", keepInside);
+      v.removeEventListener("seeked", keepInside);
+    };
+  }, [src, timing]);
+}
 
 export function CoachPicker(props: { coach: CoachId; onChange: (id: CoachId) => void; compact?: boolean }) {
   return (
@@ -34,6 +103,7 @@ export function CoachPicker(props: { coach: CoachId; onChange: (id: CoachId) => 
 function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [needsTap, setNeedsTap] = useState(false);
+  useLoopWindow(ref, props.clip.timing, props.clip.src);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
