@@ -130,14 +130,11 @@ export function CoachIntro(props: { coach: CoachId }) {
   const clip = coachIntro(props.coach);
   const ref = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [sound, setSound] = useState(false);
   useEffect(() => {
     setPlaying(false);
-    setSound(false);
     const v = ref.current;
     if (v) {
       v.pause();
-      v.muted = true;
       try {
         v.currentTime = 0;
       } catch {
@@ -146,10 +143,15 @@ export function CoachIntro(props: { coach: CoachId }) {
     }
   }, [props.coach]);
   if (!clip) return null;
-  function playMutedOrNot(withSound: boolean) {
+  // One button: Play intro starts it with sound (the tap allows audio on iOS), Pause intro stops it.
+  function togglePlay() {
     const v = ref.current;
     if (!v) return;
-    v.muted = !withSound;
+    if (!v.paused) {
+      v.pause();
+      return;
+    }
+    v.muted = false;
     const pending = v.play();
     if (pending && typeof pending.then === "function") {
       pending.then(() => setPlaying(true)).catch(() => setPlaying(false));
@@ -164,7 +166,6 @@ export function CoachIntro(props: { coach: CoachId }) {
           poster={clip.poster}
           playsInline
           preload="metadata"
-          muted={!sound}
           aria-label="Female coach introduction"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -172,30 +173,8 @@ export function CoachIntro(props: { coach: CoachId }) {
         />
       </div>
       <div className="kb-coach-intro-bar">
-        <button
-          type="button"
-          onClick={() => {
-            const v = ref.current;
-            if (!v) return;
-            if (v.paused) playMutedOrNot(sound);
-            else v.pause();
-          }}
-        >
+        <button type="button" onClick={togglePlay}>
           {playing ? "Pause intro" : "Play intro"}
-        </button>
-        <button
-          type="button"
-          aria-pressed={sound}
-          onClick={() => {
-            const next = !sound;
-            setSound(next);
-            const v = ref.current;
-            if (!v) return;
-            v.muted = !next;
-            if (next && v.paused) playMutedOrNot(true);
-          }}
-        >
-          {sound ? "Mute" : "Unmute"}
         </button>
       </div>
     </div>
