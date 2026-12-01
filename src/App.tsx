@@ -3,7 +3,7 @@ import { AccountRows } from "./auth";
 import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
 import { loadCoach, saveCoach, coachDemo } from "./coach";
 import type { CoachId } from "./coach";
-import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo } from "./coach-ui";
+import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
 import { AMRAP_WEEK, DAY_1, addAmrapLog, loadAmrapLogs, saveAmrapLogs } from "./amrap";
 import type { AmrapLog } from "./amrap";
 import { AmrapScreen } from "./amrap-ui";
@@ -1910,6 +1910,8 @@ export default function App() {
   const [track, setTrack] = useState<Track>(() => loadTrack());
   const [bellKg, setBellKg] = useState<number>(() => loadBell());
   const [coach, setCoach] = useState<CoachId>(() => loadCoach());
+  // Re-renders once coaches/timing.json arrives, so newly delivered clips show up.
+  useCoachTiming();
   const [jumpGlossary, setJumpGlossary] = useState<boolean>(false);
   const [stage, setStage] = useState<number>(0);
   const [swipeStart, setSwipeStart] = useState<{ x: number; y: number } | null>(null);
