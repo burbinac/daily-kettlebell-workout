@@ -2,9 +2,10 @@
 
 A three-day kettlebell workout app (Day 1/2/3 plans, swipeable step bubbles, guided full session with
 coach voice and beeps, exercise Library with pictures, progress streak). It is a single static page:
-`index.html` + `app.js`. All pictures and audio clips are embedded in `app.js` as data URIs, so there
-are no other files to serve and no network calls (except optional YouTube/Wikimedia links in the
-Videos and Pictures sections).
+`index.html` + `app.js`. Exercise pictures and voice clips are embedded in `app.js` as data URIs.
+Coach portraits and the two-hand swing videos are static files in `coaches/` (source in
+`src/coaches/`, copied by the build). To add a later clip, drop in `female-<slug>.mp4` and
+`male-<slug>.mp4` with matching `.jpg` posters and register the move in `src/coach.ts`.
 
 Progress, swaps and photos are saved in the browser's `localStorage`.
 

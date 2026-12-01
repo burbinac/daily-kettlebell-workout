@@ -1,6 +1,9 @@
 import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "grok/canvas";
 import { AccountRows } from "./auth";
 import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
+import { loadCoach, saveCoach, coachDemo } from "./coach";
+import type { CoachId } from "./coach";
+import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo } from "./coach-ui";
 import type { ProgSession, Track } from "./beginner";
 
 type DayKey = "A" | "B" | "C";
@@ -1903,6 +1906,7 @@ export default function App() {
   const [day, setDay] = useState<DayKey>(todayKey());
   const [track, setTrack] = useState<Track>(() => loadTrack());
   const [bellKg, setBellKg] = useState<number>(() => loadBell());
+  const [coach, setCoach] = useState<CoachId>(() => loadCoach());
   const [jumpGlossary, setJumpGlossary] = useState<boolean>(false);
   const [stage, setStage] = useState<number>(0);
   const [swipeStart, setSwipeStart] = useState<{ x: number; y: number } | null>(null);
@@ -2812,7 +2816,11 @@ export default function App() {
                       <div style={{ fontSize: 20, color: theme.text.secondary, transform: isOpen ? "rotate(90deg)" : "none", lineHeight: "20px" }}>{"\u203a"}</div>
                     </button>
                   </div>
-                  {MUSCLE[m.name] ? (
+                  {coachDemo(coach, m.name) ? (
+                    <div className="kb-move-pic kb-coach-step" style={{ padding: "0 12px 12px 12px" }}>
+                      <ChoicePreview name={m.name} muscleSrc={MUSCLE[m.name] || ""} coach={coach} forceVideo={runPhase === "run"} />
+                    </div>
+                  ) : MUSCLE[m.name] ? (
                     <div className="kb-move-pic" style={{ padding: "0 12px 12px 12px" }}>
                       <img src={MUSCLE[m.name]} alt={m.name + " muscles"} style={{ display: "block", width: "100%", height: "auto", borderRadius: 16, background: "#050C18" }} />
                     </div>
@@ -3048,6 +3056,10 @@ export default function App() {
         <div className="kb-wk-target" style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: "#FBBF24", overflowWrap: "anywhere" }}>{(track === "form" ? FORM_TARGET : TARGET)[day]}</div>
         <div style={{ fontSize: 15, fontWeight: 600, color: theme.text.secondary }}>{track === "form" ? "Form First · about " + String(w.minutes) + " min" : String(w.minutes) + " min"}</div>
       </div>
+      <div className="kb-coach-card">
+        <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
+        <CoachIntro coach={coach} />
+      </div>
       <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
       {track === "form" ? (
         <div style={{ fontSize: 15, lineHeight: "22px", color: theme.text.secondary, textAlign: "center" }}>
@@ -3126,6 +3138,7 @@ export default function App() {
             <div style={{ background: "#A78BFA", color: "#14102A", fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: 999, padding: "6px 12px" }}>Full session</div>
             <div style={{ fontSize: 13, color: theme.text.secondary }}>{String(runIdx + 1) + " of " + String(script.length)}</div>
           </div>
+          <CoachPicker compact coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: theme.fill.secondary, borderRadius: 18, padding: "10px 16px" }}>
             <div style={{ fontSize: 14, color: theme.text.secondary }}>Workout time</div>
             <div style={{ fontSize: 14, fontWeight: 600, color: theme.text.primary, fontVariantNumeric: "tabular-nums" }}>{fmtTime(timer.sessionSec)}</div>
@@ -3145,6 +3158,11 @@ export default function App() {
               <div style={{ fontSize: 56, lineHeight: "60px", fontWeight: 700, color: runOn ? theme.text.primary : theme.text.secondary }}>{clockOf(Math.max(0, runLeft))}</div>
             )}
           </div>
+          {curItem.kind === "move" && coachDemo(coach, curItem.name) ? (
+            <div className="kb-run-work-demo">
+              <SessionDemo name={curItem.name} muscleSrc={thumbOf(curItem.name)} coach={coach} strip />
+            </div>
+          ) : null}
           {curItem.kind === "move" && curItem.reps > 0 ? (
             <button
               className="kb-run-rep"
@@ -3159,7 +3177,7 @@ export default function App() {
           ) : null}
           {curItem.kind === "rest" && curItem.preview ? (
             <div className="kb-rest-preview" aria-label="Next move form preview" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <FormDemo name={curItem.preview} src={thumbOf(curItem.preview)} />
+              <SessionDemo name={curItem.preview} muscleSrc={thumbOf(curItem.preview)} coach={coach} />
               <FormCues name={curItem.preview} text={theme.text.primary} />
             </div>
           ) : null}
@@ -3415,6 +3433,31 @@ export default function App() {
         const hasBoth = !!item.image && !!MUSCLE[item.name];
         const showPhoto = !!item.image && (libPhoto[item.name] === true || !MUSCLE[item.name]);
         const activeSwap = swaps[item.name];
+        const photoNode = item.image ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <img
+              src={item.image}
+              alt={item.name}
+              onError={(e: any) => {
+                const el = e && e.currentTarget;
+                if (!el) return;
+                el.style.display = "none";
+                const note = el.nextSibling;
+                if (note && note.style) note.style.display = "block";
+              }}
+              style={{ display: "block", width: "100%", height: 260, objectFit: "cover", borderRadius: 16, background: "#050C18" }}
+            />
+            <div style={{ display: "none", fontSize: 14, color: theme.text.secondary, background: "#050C18", borderRadius: 16, padding: "18px 16px", textAlign: "center" }}>
+              {MUSCLE[item.name] ? "Photo unavailable here. Tap Muscles to see the picture." : "Photo unavailable here."}
+            </div>
+            {item.photoNote ? <div style={subtle}>{item.photoNote}</div> : null}
+            {item.credit && item.creditUrl ? (
+              <a href={item.creditUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: theme.text.secondary }}>
+                {"Photo: " + item.credit}
+              </a>
+            ) : null}
+          </div>
+        ) : null;
         return (
           <div key={item.name} className={"kb-lib-card" + (isOpenL ? " kb-open" : "")} style={{ ...card, padding: 0, overflow: "hidden" }}>
             <button
@@ -3445,49 +3488,31 @@ export default function App() {
             </button>
             {isOpenL ? (
               <div className="kb-lib-detail" style={{ padding: "0 16px 18px 16px", display: "flex", flexDirection: "column", gap: 16 }}>
-                {hasBoth ? (
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      onClick={() => setLibPhoto((prev: Record<string, boolean>) => ({ ...prev, [item.name]: false }))}
-                      style={{ ...pillBtn(!showPhoto ? "#22D3EE" : theme.fill.secondary, !showPhoto ? "#04121A" : theme.text.secondary), ...SMALL_BTN, flex: 1 }}
-                    >
-                      Muscles
-                    </button>
-                    <button
-                      onClick={() => setLibPhoto((prev: Record<string, boolean>) => ({ ...prev, [item.name]: true }))}
-                      style={{ ...pillBtn(showPhoto ? "#22D3EE" : theme.fill.secondary, showPhoto ? "#04121A" : theme.text.secondary), ...SMALL_BTN, flex: 1 }}
-                    >
-                      Photo
-                    </button>
-                  </div>
-                ) : null}
-                {showPhoto && item.image ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      onError={(e: any) => {
-                        const el = e && e.currentTarget;
-                        if (!el) return;
-                        el.style.display = "none";
-                        const note = el.nextSibling;
-                        if (note && note.style) note.style.display = "block";
-                      }}
-                      style={{ display: "block", width: "100%", height: 260, objectFit: "cover", borderRadius: 16, background: "#050C18" }}
-                    />
-                    <div style={{ display: "none", fontSize: 14, color: theme.text.secondary, background: "#050C18", borderRadius: 16, padding: "18px 16px", textAlign: "center" }}>
-                      {MUSCLE[item.name] ? "Photo unavailable here. Tap Muscles to see the picture." : "Photo unavailable here."}
-                    </div>
-                    {item.photoNote ? <div style={subtle}>{item.photoNote}</div> : null}
-                    {item.credit && item.creditUrl ? (
-                      <a href={item.creditUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: theme.text.secondary }}>
-                        {"Photo: " + item.credit}
-                      </a>
+                {coachDemo(coach, item.name) ? (
+                  <ChoicePreview name={item.name} muscleSrc={MUSCLE[item.name] || ""} coach={coach} photo={photoNode} />
+                ) : (
+                  <>
+                    {hasBoth ? (
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          onClick={() => setLibPhoto((prev: Record<string, boolean>) => ({ ...prev, [item.name]: false }))}
+                          style={{ ...pillBtn(!showPhoto ? "#22D3EE" : theme.fill.secondary, !showPhoto ? "#04121A" : theme.text.secondary), ...SMALL_BTN, flex: 1 }}
+                        >
+                          Muscles
+                        </button>
+                        <button
+                          onClick={() => setLibPhoto((prev: Record<string, boolean>) => ({ ...prev, [item.name]: true }))}
+                          style={{ ...pillBtn(showPhoto ? "#22D3EE" : theme.fill.secondary, showPhoto ? "#04121A" : theme.text.secondary), ...SMALL_BTN, flex: 1 }}
+                        >
+                          Photo
+                        </button>
+                      </div>
                     ) : null}
-                  </div>
-                ) : MUSCLE[item.name] ? (
-                  <FormDemo name={item.name} src={MUSCLE[item.name]} />
-                ) : null}
+                    {showPhoto && photoNode ? photoNode : MUSCLE[item.name] ? (
+                      <FormDemo name={item.name} src={MUSCLE[item.name]} />
+                    ) : null}
+                  </>
+                )}
                 <FormCues name={item.name} text={theme.text.secondary} />
                 <div>
                   <div style={eyebrow}>Swap it for</div>
@@ -4168,6 +4193,7 @@ export default function App() {
             {settingsMore ? (
               <div className="kb-menu-scroll" style={{ maxHeight: "min(55vh, 460px)", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingTop: 2 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
             {runPhase === "run" ? (
               <div style={{ fontSize: 13, color: theme.text.secondary }}>Stop the session to change these.</div>
             ) : null}
