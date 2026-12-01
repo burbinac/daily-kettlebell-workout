@@ -1,5 +1,7 @@
 import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "grok/canvas";
 import { AccountRows } from "./auth";
+import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
+import type { ProgSession, Track } from "./beginner";
 
 type DayKey = "A" | "B" | "C";
 type Tab = "workout" | "timer" | "videos" | "library" | "progress" | "photos" | "plan";
@@ -182,6 +184,7 @@ interface SessionLog {
   notes: string;
   unit: "kg" | "lb";
   weights: Record<string, number>;
+  topReps?: boolean;
 }
 
 const SESSION_LOG_KEY = "kettlebell-session-log-v1";
@@ -212,6 +215,7 @@ function loadSessionLogs(): SessionLog[] {
         notes: typeof p.notes === "string" ? p.notes : "",
         unit: p.unit === "lb" ? "lb" : "kg",
         weights: weights,
+        topReps: p.topReps === false ? false : p.topReps === true ? true : undefined,
       });
     });
     return out;
@@ -258,6 +262,7 @@ function shortMove(name: string): string {
     "Goblet squat practice": "Squat practice",
     "Easy swings": "Easy swings",
     "Swing practice": "Swing practice",
+    "Hip hinge drill": "Hinge",
   };
   if (map[name]) return map[name];
   return name.replace(/^Kettlebell\s+/i, "");
@@ -280,7 +285,7 @@ function lastKgForMove(name: string, log: LogEntry[], sessions: SessionLog[]): n
   }
   const hit = log.find((e: LogEntry) => e.move === name);
   if (hit) return hit.kg;
-  return 16;
+  return 8;
 }
 
 const PHOTO_KEY = "kettlebell-progress-photos-v1";
@@ -427,6 +432,7 @@ const MUSCLE_ALIAS: Record<string, string> = {
   "Goblet squat practice": "Goblet squat",
   "Swing practice": "Two-hand swing",
   "Easy swings": "Two-hand swing",
+  "Hip hinge drill": "Hip hinge, no weight",
 };
 Object.keys(MUSCLE_ALIAS).forEach((k: string) => {
   if (!MUSCLE[k] && MUSCLE[MUSCLE_ALIAS[k]]) MUSCLE[k] = MUSCLE[MUSCLE_ALIAS[k]];
@@ -695,6 +701,7 @@ let audioCtx: AudioContext | null = null;
 let muted = false;
 let voiceOff = false;
 let speakTimer: ReturnType<typeof setTimeout> | null = null;
+let cueTimer: ReturnType<typeof setTimeout> | null = null;
 let voiceEl: HTMLAudioElement | null = null;
 let voiceQueue: string[] = [];
 let voiceText = "";
@@ -980,10 +987,26 @@ function speak(text: string, delay?: number) {
   else go();
 }
 
+function scheduleFormCue(name: string) {
+  if (cueTimer) clearTimeout(cueTimer);
+  cueTimer = null;
+  if (voiceOff || !name) return;
+  const line = cueSpeech(name);
+  cueTimer = setTimeout(() => {
+    cueTimer = null;
+    if (voiceOff) return;
+    speakSynth(line);
+  }, 3200);
+}
+
 function hush() {
   if (speakTimer) {
     clearTimeout(speakTimer);
     speakTimer = null;
+  }
+  if (cueTimer) {
+    clearTimeout(cueTimer);
+    cueTimer = null;
   }
   stopClip();
   try {
@@ -1004,6 +1027,7 @@ interface RunItem {
   reps: number;
   round: number;
   moveIdx: number;
+  preview?: string;
 }
 
 // Reads "15 reps", "10 each way", "30 sec each leg" into a rep target or a number of seconds. "Each side/way/leg" counts both sides.
@@ -1877,6 +1901,9 @@ export default function App() {
   const theme = usePalette();
   const [tab, setTab] = useState<Tab>("workout");
   const [day, setDay] = useState<DayKey>(todayKey());
+  const [track, setTrack] = useState<Track>(() => loadTrack());
+  const [bellKg, setBellKg] = useState<number>(() => loadBell());
+  const [jumpGlossary, setJumpGlossary] = useState<boolean>(false);
   const [stage, setStage] = useState<number>(0);
   const [swipeStart, setSwipeStart] = useState<{ x: number; y: number } | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -1924,6 +1951,7 @@ export default function App() {
   const [sheetWeights, setSheetWeights] = useState<Record<string, number>>({});
   const [sheetNotes, setSheetNotes] = useState<string>("");
   const [sheetRounds, setSheetRounds] = useState<number>(0);
+  const [sheetTopReps, setSheetTopReps] = useState<boolean>(true);
   const [guideResume, setGuideResume] = useState<"advance" | "finish" | null>(null);
   useEffect(() => {
     if (!zoom) return;
@@ -1933,10 +1961,17 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoom]);
+  useEffect(() => {
+    if (tab !== "plan" || !jumpGlossary) return;
+    setJumpGlossary(false);
+    const el = document.getElementById("kb-glossary");
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [tab, jumpGlossary]);
   muted = mute;
   voiceOff = !voice;
-  const baseW = WORKOUTS[day];
-  const dc: DayCfg = cfg[day] || {};
+  const baseW = (track === "form" ? FORM_FIRST : WORKOUTS)[day] as Workout;
+  const cfgKey = track === "form" ? "form-" + day : day;
+  const dc: DayCfg = cfg[cfgKey] || {};
   const extra = baseW.finalMove ? 1 : 0;
   const mainRounds: number = dc.rounds !== undefined ? dc.rounds : baseW.rounds - extra;
   const hasPractice: boolean = !!baseW.finalMove || !!baseW.coolMove;
@@ -1964,13 +1999,13 @@ export default function App() {
     setSwapOpen("");
   }
   function setDayCfg(patch: DayCfg) {
-    const next: Record<string, DayCfg> = { ...cfg, [day]: { ...dc, ...patch } };
+    const next: Record<string, DayCfg> = { ...cfg, [cfgKey]: { ...dc, ...patch } };
     setCfg(next);
     saveCfg(next);
   }
   function resetDayCfg() {
     const next: Record<string, DayCfg> = { ...cfg };
-    delete next[day];
+    delete next[cfgKey];
     setCfg(next);
     saveCfg(next);
   }
@@ -2083,11 +2118,17 @@ export default function App() {
     const isFinalRound = !!w.finalMove && r === ROUNDS;
     const roundMoves: Move[] = isFinalRound && w.finalMove ? [w.finalMove] : w.moves;
     roundMoves.forEach((m: Move, k: number) => {
+      const betweenRounds = k === 0 && r > 1 && w.restSec > 0;
+      const lookSec = betweenRounds ? w.restSec : FORM_LOOK_SEC;
+      const moveStage = isFinalRound ? practiceIdx : 2 + k;
+      if (lookSec > 0) {
+        script.push({ kind: "rest", stage: moveStage, stageName: "Main set", name: "Rest", say: "Rest, " + String(lookSec) + " seconds", secs: lookSec, reps: 0, round: r, moveIdx: -1, preview: m.name });
+      }
       const t = isFinalRound ? { reps: 0, secs: 0 } : parseTarget(m.amount);
       const isReps = !isFinalRound && t.reps > 0;
       script.push({
         kind: "move",
-        stage: isFinalRound ? practiceIdx : 2 + k,
+        stage: moveStage,
         stageName: "Main set",
         name: m.name,
         say: (k === 0 ? "Round " + String(r) + ". " : "") + sayMove(m),
@@ -2097,9 +2138,6 @@ export default function App() {
         moveIdx: k,
       });
     });
-    if (r < ROUNDS && w.restSec > 0) {
-      script.push({ kind: "rest", stage: w.finalMove && r + 1 === ROUNDS ? practiceIdx : 2, stageName: "Main set", name: "Rest", say: "Rest, " + String(w.restSec) + " seconds", secs: w.restSec, reps: 0, round: r, moveIdx: -1 });
-    }
   }
   if (w.coolMove) {
     script.push({ kind: "move", stage: practiceIdx, stageName: "Cool down", name: w.coolMove[0], say: sayMove({ name: w.coolMove[0], amount: w.coolMove[1], cue: "" }), secs: w.coolSec || 300, reps: 0, round: 0, moveIdx: 0 });
@@ -2141,7 +2179,8 @@ export default function App() {
     const init: Record<string, number> = {};
     w.moves.forEach((m: Move) => {
       const fromState = weights[m.name];
-      init[m.name] = fromState !== undefined ? fromState : lastKgForMove(m.name, log, sessionLogs);
+      const known = log.some((e: LogEntry) => e.move === m.name) || sessionLogs.some((s: SessionLog) => typeof s.weights[m.name] === "number");
+      init[m.name] = fromState !== undefined ? fromState : known ? lastKgForMove(m.name, log, sessionLogs) : bellKg;
     });
     setSheetWeights(init);
     setSheetNotes("");
@@ -2153,6 +2192,7 @@ export default function App() {
 
   function openRoundsSheet(resume: "advance" | "finish") {
     setSheetRounds(0);
+    setSheetTopReps(true);
     setGuideResume(resume);
     setRunOn(false);
     setGuideSheet("rounds");
@@ -2169,6 +2209,7 @@ export default function App() {
     const big = stageChange || nxt.kind === "rest" || cur.kind === "rest";
     beep(big ? 2 : 1);
     speak((stageChange ? nxt.stageName + ". " : "") + nxt.say, big ? 650 : 350);
+    if (nxt.kind === "rest" && nxt.preview) scheduleFormCue(nxt.preview);
     setRunIdx(fromIdx + 1);
     setRunLeft(nxt.secs);
     setRunCount(0);
@@ -2196,7 +2237,7 @@ export default function App() {
     setWeights(nextWeights);
     let nextLog: LogEntry[] = log;
     w.moves.forEach((m: Move) => {
-      const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : 16;
+      const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : bellKg;
       const entry: LogEntry = { move: m.name, kg: kg, when: new Date().toLocaleDateString() };
       nextLog = [entry, ...nextLog];
     });
@@ -2214,7 +2255,8 @@ export default function App() {
     const weightMap: Record<string, number> = { ...sheetWeights };
     if (Object.keys(weightMap).length === 0) {
       w.moves.forEach((m: Move) => {
-        weightMap[m.name] = weights[m.name] !== undefined ? weights[m.name] : lastKgForMove(m.name, log, sessionLogs);
+        const known = log.some((e: LogEntry) => e.move === m.name) || sessionLogs.some((s: SessionLog) => typeof s.weights[m.name] === "number");
+        weightMap[m.name] = weights[m.name] !== undefined ? weights[m.name] : known ? lastKgForMove(m.name, log, sessionLogs) : bellKg;
       });
     }
     const entry: SessionLog = {
@@ -2226,6 +2268,7 @@ export default function App() {
       notes: sheetNotes,
       unit: sheetUnit,
       weights: weightMap,
+      topReps: sheetTopReps && sheetRounds >= mainRounds,
     };
     const next: SessionLog[] = [entry, ...sessionLogs.filter((s: SessionLog) => s.date !== todayStr || s.day !== day)];
     setSessionLogs(next);
@@ -2287,7 +2330,7 @@ export default function App() {
     setCurRound(1);
     setGuideSheet(null);
     setGuideResume(null);
-  }, [day]);
+  }, [day, track]);
   useEffect(() => {
     if (!guideSheet) return;
     const onKey = (e: KeyboardEvent) => {
@@ -2475,7 +2518,7 @@ export default function App() {
     setPhotos(next);
     savePhotos(next);
   }
-  const defaultKg = 8;
+  const defaultKg = bellKg;
 
   function toggleOpen(key: string, current: boolean) {
     setOpen((prev: Record<string, boolean>) => ({ ...prev, [key]: !current }));
@@ -2774,6 +2817,11 @@ export default function App() {
                       <img src={MUSCLE[m.name]} alt={m.name + " muscles"} style={{ display: "block", width: "100%", height: "auto", borderRadius: 16, background: "#050C18" }} />
                     </div>
                   ) : null}
+                  {runPhase === "run" ? null : (
+                    <div className="kb-move-cues" style={{ padding: "0 12px 14px 12px" }}>
+                      <FormCues name={m.name} text={theme.text.secondary} />
+                    </div>
+                  )}
                   {swapUi(m, key)}
                   {!isOpen && m.cue ? (
                     <div className="kb-move-cue" style={{ display: "none" }}>{m.cue}</div>
@@ -2997,9 +3045,16 @@ export default function App() {
       {runPhase === "run" ? null : (
         <div style={{ display: "contents" }}>
       <div className="kb-wk-head" style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
-        <div className="kb-wk-target" style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: "#FBBF24", overflowWrap: "anywhere" }}>{TARGET[day]}</div>
-        <div style={{ fontSize: 15, fontWeight: 600, color: theme.text.secondary }}>{String(w.minutes) + " min"}</div>
+        <div className="kb-wk-target" style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: "#FBBF24", overflowWrap: "anywhere" }}>{(track === "form" ? FORM_TARGET : TARGET)[day]}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: theme.text.secondary }}>{track === "form" ? "Form First · about " + String(w.minutes) + " min" : String(w.minutes) + " min"}</div>
       </div>
+      <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
+      {track === "form" ? (
+        <div style={{ fontSize: 15, lineHeight: "22px", color: theme.text.secondary, textAlign: "center" }}>
+          Weeks 1–2. Hip hinge, deadlift, two-hand swing, goblet squat and suitcase carry. Fewer rounds, so form comes before the full 4-round days.
+        </div>
+      ) : null}
+      <ProgressionCard bellKg={bellKg} status={progressionStatus(sessionLogs, bellKg)} onBell={(kg: number) => { setBellKg(kg); saveBell(kg); }} compact bg={theme.bg.subtle} fill={theme.fill.secondary} text={theme.text.primary} sub={theme.text.secondary} shadow={theme.shadow.card} />
       <div className="kb-wk-days" style={{ display: "flex", alignItems: "center", background: theme.fill.secondary, borderRadius: 16, padding: 4, gap: 0 }}>
         {dayKeys.map((k: DayKey, idx: number) => (
           <div key={k} style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0 }}>
@@ -3066,7 +3121,7 @@ export default function App() {
         </div>
       )}
       {runPhase === "run" && curItem ? (
-        <div className="kb-run" style={{ display: "flex", flexDirection: "column", gap: 16, background: theme.bg.subtle, borderRadius: 28, padding: "22px 20px", border: "2px solid #A78BFA", boxShadow: "0 0 26px rgba(167, 139, 250, 0.28)" }}>
+        <div className={"kb-run" + (curItem.kind === "rest" && curItem.preview ? " kb-resting" : "")} style={{ display: "flex", flexDirection: "column", gap: 16, background: theme.bg.subtle, borderRadius: 28, padding: "22px 20px", border: "2px solid #A78BFA", boxShadow: "0 0 26px rgba(167, 139, 250, 0.28)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
             <div style={{ background: "#A78BFA", color: "#14102A", fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: 999, padding: "6px 12px" }}>Full session</div>
             <div style={{ fontSize: 13, color: theme.text.secondary }}>{String(runIdx + 1) + " of " + String(script.length)}</div>
@@ -3082,9 +3137,9 @@ export default function App() {
             <div style={{ fontSize: 14, color: theme.text.secondary, fontWeight: 600 }}>
               {curItem.stageName + (ROUNDS > 1 && curItem.round > 0 ? " \u00b7 Round " + String(curItem.round) + " of " + String(ROUNDS) : "")}
             </div>
-            <div style={{ fontSize: 44, lineHeight: "48px", fontWeight: 800, letterSpacing: "-0.02em", color: theme.text.primary, overflowWrap: "anywhere" }}>{curItem.name}</div>
+            <div style={{ fontSize: 44, lineHeight: "48px", fontWeight: 800, letterSpacing: "-0.02em", color: theme.text.primary, overflowWrap: "anywhere" }}>{curItem.kind === "rest" && curItem.preview ? curItem.preview : curItem.name}</div>
             <div style={{ fontSize: 28, lineHeight: "34px", fontWeight: 700, color: "#A78BFA", overflowWrap: "anywhere" }}>
-              {curItem.say.slice(Math.max(0, curItem.say.indexOf(curItem.name + ", ")) + curItem.name.length + 2)}
+              {curItem.kind === "rest" && curItem.preview ? "Next move" : curItem.say.slice(Math.max(0, curItem.say.indexOf(curItem.name + ", ")) + curItem.name.length + 2)}
             </div>
             {curItem.kind === "move" && curItem.reps > 0 ? null : (
               <div style={{ fontSize: 56, lineHeight: "60px", fontWeight: 700, color: runOn ? theme.text.primary : theme.text.secondary }}>{clockOf(Math.max(0, runLeft))}</div>
@@ -3102,7 +3157,13 @@ export default function App() {
               <div style={{ fontSize: 14, fontWeight: 600, color: theme.text.secondary }}>{"Counts itself, " + String(Math.round((curItem.secs / curItem.reps) * 10) / 10) + "s per rep. Tap to speed up"}</div>
             </button>
           ) : null}
-          {script[runIdx + 1] ? (
+          {curItem.kind === "rest" && curItem.preview ? (
+            <div className="kb-rest-preview" aria-label="Next move form preview" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <FormDemo name={curItem.preview} src={thumbOf(curItem.preview)} />
+              <FormCues name={curItem.preview} text={theme.text.primary} />
+            </div>
+          ) : null}
+          {script[runIdx + 1] && !(curItem.kind === "rest" && curItem.preview) ? (
             <div style={{ fontSize: 14, color: theme.text.secondary, textAlign: "center", overflowWrap: "anywhere" }}>
               {"Next: " + (script[runIdx + 1].kind === "rest" ? "Rest" : script[runIdx + 1].name)}
             </div>
@@ -3114,6 +3175,7 @@ export default function App() {
             <button
               onClick={() => {
                 if (runOn) hush();
+                else if (curItem && curItem.kind === "rest" && curItem.preview) scheduleFormCue(curItem.preview);
                 setRunOn(!runOn);
               }}
               style={{ ...SMALL_BTN, flex: 1, height: 48, borderRadius: 24, border: "none", cursor: "pointer", background: "#22D3EE", color: "#04121A" }}
@@ -3290,11 +3352,12 @@ export default function App() {
         <div style={eyebrow}>Your week</div>
         <h1 style={bigTitle}>Plan</h1>
         <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          Three sessions on repeat, with Sunday off.
+          {track === "form" ? "Form First, weeks 1–2. About 15 minutes. The full 3-day routine is still here when you switch back." : "Three sessions on repeat, with Sunday off. Or switch to Form First for a lighter first two weeks."}
         </div>
       </div>
+      <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
       <div className="kb-plan-week" style={{ ...card, padding: "4px 20px" }}>
-        {WEEK.map((row: string[], i: number) => listRow(row[0], row[1], "k" + String(i), i === WEEK.length - 1))}
+        {(track === "form" ? FORM_WEEK : WEEK).map((row: string[], i: number) => listRow(row[0], row[1], "k" + String(i), i === (track === "form" ? FORM_WEEK : WEEK).length - 1))}
       </div>
       <div style={card}>
         <div style={eyebrow}>Your swaps</div>
@@ -3311,14 +3374,18 @@ export default function App() {
           ))
         )}
       </div>
+      <ProgressionCard bellKg={bellKg} status={progressionStatus(sessionLogs, bellKg)} onBell={(kg: number) => { setBellKg(kg); saveBell(kg); }} bg={theme.bg.subtle} fill={theme.fill.secondary} text={theme.text.primary} sub={theme.text.secondary} shadow={theme.shadow.card} />
       <div style={card}>
         <div style={eyebrow}>Before you start</div>
-        {listRow("Starting weight, men", "8 to 12 kg (18 to 26 lb)", "s1", false)}
-        {listRow("Starting weight, women", "4 to 8 kg (9 to 18 lb)", "s2", false)}
-        {listRow("Progress", "Add one thing a week", "s3", false)}
-        <div style={{ ...subtle, paddingTop: 14 }}>
-          For the first two weeks, practice form for 10 to 15 minutes a day: hinge, goblet squat, deadlift and swing. Then add the full routine. Stop if you feel sharp pain.
+        <div style={{ ...subtle, paddingTop: 8 }}>
+          {track === "form"
+            ? "Stay on Form First until the hinge, deadlift, swing, goblet squat and suitcase carry feel smooth. Then switch to the full routine. Stop if you feel sharp pain."
+            : "New to the bell? Use Form First for about 15 minutes a day for two weeks, then come back to these 4-round days. Stop if you feel sharp pain."}
         </div>
+      </div>
+      <div style={card}>
+        <div style={eyebrow}>Beginner glossary</div>
+        <GlossaryList />
       </div>
     </div>
   );
@@ -3329,9 +3396,18 @@ export default function App() {
         <div style={eyebrow}>Every move</div>
         <h1 style={bigTitle}>Library</h1>
         <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          Tap a move to see it. Pick a swap and tap Use to put it in your workout.
+          Tap a move for the picture, and for Setup, Do and Avoid. Pick a swap and tap Use to put it in your workout.
         </div>
       </div>
+      <button
+        onClick={() => {
+          setJumpGlossary(true);
+          setTab("plan");
+        }}
+        style={{ justifySelf: "start", width: "fit-content", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#22D3EE", fontSize: 15, fontWeight: 700 }}
+      >
+        Beginner glossary
+      </button>
       {LIBRARY.map((item: LibItem) => {
         const isOpenL = libOpen === item.name;
         const thumb = MUSCLE[item.name] || item.image || "";
@@ -3410,8 +3486,9 @@ export default function App() {
                     ) : null}
                   </div>
                 ) : MUSCLE[item.name] ? (
-                  <img src={MUSCLE[item.name]} alt={item.name + " muscles"} style={{ display: "block", width: "100%", height: "auto", borderRadius: 16, background: "#050C18" }} />
+                  <FormDemo name={item.name} src={MUSCLE[item.name]} />
                 ) : null}
+                <FormCues name={item.name} text={theme.text.secondary} />
                 <div>
                   <div style={eyebrow}>Swap it for</div>
                   {item.subs.map((sb: string[], i: number) => {
@@ -3634,6 +3711,7 @@ export default function App() {
             Finished days, timed sessions and logged weights from this device and your account.
           </div>
         </div>
+        <ProgressionCard bellKg={bellKg} status={progressionStatus(sessionLogs, bellKg)} onBell={(kg: number) => { setBellKg(kg); saveBell(kg); }} bg={theme.bg.subtle} fill={theme.fill.secondary} text={theme.text.primary} sub={theme.text.secondary} shadow={theme.shadow.card} />
         {(() => {
           const sum = (isos: string[]) => isos.reduce((a: number, k: string) => a + (sessions[k] || 0), 0);
           const totalSec = Object.keys(sessions).reduce((a: number, k: string) => a + (sessions[k] || 0), 0);
@@ -3655,7 +3733,7 @@ export default function App() {
             [mins(totalSec), "Minutes trained", "timed sessions"],
             [String(trainedThisWeek) + "/7", "This week", "days trained"],
             [latest ? String(latest.kg) + " kg" : "\u2014", "Latest weight", latest ? latest.move : "none logged yet"],
-            [lastAmrap ? String(lastAmrap.rounds) + "/" + String(lastAmrap.target) : "\u2014", "Last AMRAP", lastAmrap ? prettyDate(lastAmrap.date) + " \u00b7 " + String(lastAmrap.minutes) + " min" : "none logged yet"],
+            [lastAmrap ? String(lastAmrap.rounds) + "/" + String(lastAmrap.target) : "\u2014", "Last AMRAP", lastAmrap ? prettyDate(lastAmrap.date) + " \u00b7 rounds you logged" : "Log rounds at the end of a session"],
           ];
           const L = ["S", "M", "T", "W", "T", "F", "S"];
           return (
@@ -3712,12 +3790,18 @@ export default function App() {
                   <div key="last-amrap" style={{ background: theme.bg.subtle, borderRadius: 20, padding: 16, boxShadow: theme.shadow.card }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.secondary }}>Last AMRAP detail</div>
                     <div style={{ fontSize: 20, fontWeight: 800, color: "#22D3EE", marginTop: 4 }}>{String(s.rounds) + " of " + String(s.target) + " rounds"}</div>
-                    <div style={{ fontSize: 13, color: theme.text.secondary, marginTop: 4 }}>{prettyDate(s.date) + " \u00b7 Day " + s.day + " \u00b7 " + String(s.minutes) + " min"}</div>
+                    <div style={{ fontSize: 14, lineHeight: "20px", color: theme.text.secondary, marginTop: 6 }}>AMRAP means as many rounds as possible. This is the rounds you logged on the session sheet after the main set, out of that day's target. It updates when you tap Continue there.</div>
+                    <div style={{ fontSize: 13, color: theme.text.secondary, marginTop: 4 }}>{prettyDate(s.date) + " \u00b7 Day " + s.day + " \u00b7 " + String(s.minutes) + " min" + (s.topReps ? " \u00b7 top reps" : "")}</div>
                     {parts.length > 0 ? <div style={{ fontSize: 14, color: theme.text.primary, marginTop: 10, lineHeight: "20px" }}>{parts.join(" \u00b7 ")}</div> : null}
                     {s.notes ? <div style={{ fontSize: 13, color: theme.text.secondary, marginTop: 8, fontStyle: "italic" }}>{s.notes}</div> : null}
                   </div>
                 );
-              })() : null}
+              })() : (
+                <div style={{ background: theme.bg.subtle, borderRadius: 20, padding: 16, boxShadow: theme.shadow.card }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.secondary }}>Last AMRAP</div>
+                  <div style={{ fontSize: 15, lineHeight: "22px", color: theme.text.primary, marginTop: 6 }}>AMRAP means as many rounds as possible. Finish a guided session and log your rounds on the sheet after the main set. That number shows up here, next to the day's target.</div>
+                </div>
+              )}
             </div>
           );
         })()}
@@ -3785,8 +3869,8 @@ export default function App() {
         ) : null}
         <div style={subtle}>
           {savingWorks
-            ? "Your logs are saved on this device and browser, so they are here next time you open the page. Send me your weights in chat if you also want them on the page for every device."
-            : "This page can't save on your device here, so logs last only while it is open. Send me your weights in chat and I will record them permanently on this page."}
+            ? "Your logs are saved on this device, and with your account when you are signed in."
+            : "This page can't save on your device here, so logs last only while it is open."}
         </div>
       </div>
     );
@@ -3827,6 +3911,9 @@ export default function App() {
               className={"kb-side-item" + (active ? " kb-active" : "")}
               onClick={() => {
                 setTab(id as Tab);
+                setSettingsOpen(false);
+                setMenuPinned(false);
+                setSettingsMore(false);
                 try {
                   window.scrollTo(0, 0);
                 } catch {
@@ -4049,6 +4136,9 @@ export default function App() {
                     key={id}
                     onClick={() => {
                       setTab(id as Tab);
+                      setSettingsOpen(false);
+                      setMenuPinned(false);
+                      setSettingsMore(false);
                       try {
                         window.scrollTo(0, 0);
                       } catch {
@@ -4131,7 +4221,10 @@ export default function App() {
               </button>
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: theme.fill.secondary, borderRadius: 14, padding: "6px 10px 6px 14px" }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.primary }}>Voice</div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.primary }}>Voice</div>
+                <div style={{ fontSize: 12, lineHeight: "16px", color: theme.text.secondary, marginTop: 2 }}>During rest, reads the next move and its Setup, Do and Avoid cues.</div>
+              </div>
               <button onClick={toggleVoice} style={{ ...SMALL_BTN, border: "none", cursor: "pointer", background: voice ? "#22D3EE" : theme.border.subtle, color: voice ? "#04121A" : theme.text.primary }}>
                 {voice ? "On" : "Off"}
               </button>
@@ -4238,7 +4331,7 @@ export default function App() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {w.moves.map((m: Move) => {
-                    const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : 16;
+                    const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : bellKg;
                     const shown = kgToDisplay(kg, sheetUnit);
                     const step = sheetUnit === "lb" ? 5 : 2;
                     return (
@@ -4342,12 +4435,30 @@ export default function App() {
                     <div style={{ fontSize: 12, color: "#98A5B5" }}>rounds</div>
                   </div>
                 </div>
+                <button
+                  onClick={() => setSheetTopReps(!sheetTopReps)}
+                  aria-pressed={sheetTopReps}
+                  style={{ display: "flex", alignItems: "flex-start", gap: 10, width: "100%", textAlign: "left", background: "#222B36", border: "none", borderRadius: 16, padding: 14, cursor: "pointer", color: "#F3F6FA" }}
+                >
+                  <span style={{ width: 22, height: 22, borderRadius: 6, flex: "0 0 22px", marginTop: 1, background: sheetTopReps ? "#22D3EE" : "transparent", border: "2px solid #22D3EE", color: "#04121A", fontSize: 14, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{sheetTopReps ? "\u2713" : ""}</span>
+                  <span>
+                    <span style={{ display: "block", fontSize: 15, fontWeight: 700 }}>I hit the top reps</span>
+                    <span style={{ display: "block", fontSize: 13, lineHeight: "18px", color: "#98A5B5", marginTop: 2 }}>Every move reached the reps or seconds written for it. Two sessions like that, at the same kilograms, mean you are ready for +4 kg.</span>
+                  </span>
+                </button>
                 <div style={{ background: "#222B36", borderRadius: 16, padding: 14 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: "#22D3EE", marginBottom: 6 }}>Recommendation</div>
                   <div style={{ fontSize: 14, lineHeight: "20px", color: "#B7C2D0" }}>
-                    {sheetRounds < mainRounds
-                      ? "This is your baseline, not a max-out test. Keep the same weight next time and focus on smooth, controlled rounds."
-                      : "Nice work hitting the target. Next time try one step heavier on your main lifts and keep the same smooth pace."}
+                    {(() => {
+                      const filled: Record<string, number> = Object.keys(sheetWeights).length > 0 ? { ...sheetWeights } : { ...weights };
+                      if (Object.keys(filled).length === 0) w.moves.forEach((m: Move) => { filled[m.name] = bellKg; });
+                      const prior: ProgSession[] = sessionLogs.filter((s: SessionLog) => s.date !== todayStr || s.day !== day);
+                      const status = progressionStatus([{ rounds: sheetRounds, target: mainRounds, weights: filled, topReps: sheetTopReps && sheetRounds >= mainRounds }, ...prior], bellKg);
+                      if (sheetRounds < mainRounds) return "Keep " + String(bellKg) + " kg. Finish every round at the top reps before you add weight. The step up is 4 kg, for example 8 kg to 12 kg to 16 kg.";
+                      if (!sheetTopReps) return "Rounds are done, but the top reps were not. Stay at " + String(bellKg) + " kg and make the reps smooth next time.";
+                      if (status.ready) return "Two sessions in a row at " + String(bellKg) + " kg with every round at the top reps. You are ready for " + String(status.nextKg) + " kg.";
+                      return "Nice work at " + String(bellKg) + " kg. Do this once more, all rounds at the top reps, and the app will tell you to move up 4 kg.";
+                    })()}
                   </div>
                 </div>
                 <button

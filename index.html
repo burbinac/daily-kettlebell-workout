@@ -85,8 +85,9 @@
     .kb-streak { font-size: 14px !important; gap: 8px !important; flex-direction: column; }
     .kb-gear { display: none !important; }
 
-    /* Settings opens as a panel beside the sidebar instead of a bar across the top. */
-    .kb-menu { left: calc(var(--side) + 16px) !important; right: auto !important; top: 16px !important; width: 400px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08) !important; padding: 14px 16px 16px !important; }
+    /* Settings sits on the right as a card. The sidebar stays above it, so Plan and the other sections stay clickable. */
+    .kb-side { z-index: 46 !important; }
+    .kb-menu { left: auto !important; right: 28px !important; top: 16px !important; width: min(400px, 34vw); max-height: calc(100vh - 32px); overflow: auto; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08) !important; padding: 14px 16px 16px !important; z-index: 30; }
     .kb-menu-grid { display: none !important; }
     .kb-menu-scroll { max-height: calc(100vh - 110px) !important; }
 
@@ -215,13 +216,15 @@
     .kb-timer-screen .kb-timer > :nth-child(3) { align-self: start; }
   }
   /* ===== Phone and tablet: compact header, bottom pill navigation, Start bar sits above it. ===== */
-  .kb-pillnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 22; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(22, 28, 36, 0.96); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 26px rgba(0,0,0,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .kb-pillnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 46; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(22, 28, 36, 0.96); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 26px rgba(0,0,0,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .kb-pill { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: none; border-radius: 999px; background: transparent; color: #B7C2D0 !important; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .kb-pill span { color: inherit !important; }
   .kb-pill svg { flex: 0 0 auto; display: block; }
   .kb-pill.kb-active { background: #22D3EE; color: #04121A !important; box-shadow: 0 0 14px rgba(34,211,238,0.4); }
   @media (max-width: 1099px) {
     .kb-root { padding-bottom: 200px !important; }
+    .kb-menu { max-height: calc(100vh - 86px - env(safe-area-inset-bottom)) !important; overflow: auto !important; }
+    .kb-pillnav { z-index: 46 !important; }
     .kb-startbar { bottom: calc(62px + env(safe-area-inset-bottom)) !important; padding-top: 18px !important; padding-bottom: 10px !important; }
     .kb-brand { flex-direction: row !important; flex-wrap: wrap; justify-content: flex-start !important; align-items: center !important; gap: 10px !important; padding: 0 52px 0 0 !important; text-align: left !important; }
     .kb-brand > svg { width: 42px; height: 42px; }
@@ -237,6 +240,24 @@
     .kb-ov-thumb { width: 72px !important; height: 72px !important; flex-basis: 72px !important; }
     .kb-prog > .kb-prog-top { grid-column: 1 / -1 !important; grid-row: 2; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px !important; align-items: stretch; }
     .kb-prog > .kb-prog-chart { grid-row: 3 / span 2 !important; }
+    .kb-workout.kb-running > .kb-run.kb-resting { overflow: auto; justify-content: flex-start; }
+    .kb-resting .kb-pose { height: 240px; }
+  }
+
+  /* Rest-screen form demo: crossfade the two poses already drawn side by side in each picture. */
+  .kb-pose { position: relative; width: 100%; height: 280px; border-radius: 18px; overflow: hidden; background: #050C18; }
+  .kb-pose img { position: absolute; top: 0; left: 50%; height: 100%; width: auto !important; max-width: none !important; }
+  .kb-pose-a { transform: translateX(-25%); clip-path: inset(0 50% 0 0); animation: kb-pose-a 4.8s ease-in-out infinite; }
+  .kb-pose-b { transform: translateX(-75%); clip-path: inset(0 0 0 50%); animation: kb-pose-b 4.8s ease-in-out infinite; }
+  .kb-pose-fallback svg { display: block; width: 100%; height: 100%; }
+  .kb-fig-body { transform-origin: 60px 30px; animation: kb-hinge 2.4s ease-in-out infinite; }
+  @keyframes kb-pose-a { 0%, 28% { opacity: 1; } 50%, 78% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes kb-pose-b { 0%, 28% { opacity: 0; } 50%, 78% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes kb-hinge { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(18deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .kb-pose-b { display: none; }
+    .kb-pose-a { animation: none; clip-path: none; transform: translateX(-50%); opacity: 1; }
+    .kb-fig-body { animation: none; }
   }
 </style>
 </head>
