@@ -1,0 +1,80 @@
+{
+  "female-goblet-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 6.62,
+    "loopEnd": 9.25,
+    "repPeaks": [
+      9.1
+    ],
+    "allRepPeaks": [
+      5.5,
+      9.1
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-two-hand-swing": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 0.08,
+    "loopEnd": 4.96,
+    "repPeaks": [
+      0.88,
+      2.54,
+      4.12
+    ],
+    "allRepPeaks": [
+      0.88,
+      2.54,
+      4.12,
+      5.75,
+      7.54,
+      9.38
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-hip-hinge-no-weight": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 0.04,
+    "loopEnd": 5.54,
+    "repPeaks": [
+      4.21
+    ],
+    "allRepPeaks": [
+      4.21,
+      9.46
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-kettlebell-deadlift": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 2.5,
+    "loopEnd": 9.17,
+    "repPeaks": [
+      5.54,
+      8.96
+    ],
+    "allRepPeaks": [
+      2.25,
+      5.54,
+      8.96
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-suitcase-carry": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 0.08,
+    "loopEnd": 10.0,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  }
+}
