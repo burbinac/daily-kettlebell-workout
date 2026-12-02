@@ -90,5 +90,19 @@
       8.17
     ],
     "switchSidesHalfway": false
+  },
+  "female-halo": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": false
   }
 }
