@@ -100,10 +100,47 @@ export function CoachPicker(props: { coach: CoachId; onChange: (id: CoachId) => 
   );
 }
 
-function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean }) {
+// How many rep peaks the video passed going from time `from` to time `to`, across a loop restart if there was one.
+function peaksPassed(peaks: number[], from: number, to: number): number {
+  if (to >= from) return peaks.filter((p) => p > from && p <= to).length;
+  return peaks.filter((p) => p > from || p <= to).length;
+}
+
+// In a session the clip is the clock for the rep count: `playing` pauses it with the session,
+// `leadSec` holds the first frame while the coach names the move, `rate` speeds up a slowly filmed clip,
+// and `onRep` fires as each rep lands.
+function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean; playing?: boolean; leadSec?: number; rate?: number; onRep?: () => void }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [needsTap, setNeedsTap] = useState(false);
+  const [leadOver, setLeadOver] = useState(!props.leadSec);
+  const onRep = useRef(props.onRep);
+  onRep.current = props.onRep;
   useLoopWindow(ref, props.clip.timing, props.clip.src);
+  useEffect(() => {
+    if (!props.leadSec) return;
+    const id = setTimeout(() => setLeadOver(true), props.leadSec * 1000);
+    return () => clearTimeout(id);
+  }, [props.clip.src]);
+  const peaks = props.clip.timing ? props.clip.timing.repPeaks : undefined;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !peaks || peaks.length === 0 || !props.onRep) return;
+    let last = v.currentTime;
+    return watchFrames(v, () => {
+      const now = v.currentTime;
+      if (now === last || v.seeking) return;
+      const n = peaksPassed(peaks, last, now);
+      last = now;
+      for (let i = 0; i < n; i++) if (onRep.current) onRep.current();
+    });
+  }, [props.clip.src, peaks]);
+  const hold = props.playing === false || !leadOver;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.defaultPlaybackRate = props.rate || 1;
+    v.playbackRate = props.rate || 1;
+  }, [props.clip.src, props.rate]);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
@@ -114,11 +151,15 @@ function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean }) {
       return;
     }
     setNeedsTap(false);
+    if (hold) {
+      v.pause();
+      return;
+    }
     const pending = v.play();
     if (pending && typeof pending.catch === "function") {
       pending.catch(() => setNeedsTap(true));
     }
-  }, [props.clip.src]);
+  }, [props.clip.src, hold]);
   return (
     <div className={"kb-coach-frame" + (props.strip ? " kb-coach-strip" : "")}>
       <video
@@ -126,7 +167,7 @@ function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean }) {
         ref={ref}
         src={props.clip.src}
         poster={props.clip.poster}
-        autoPlay
+        autoPlay={!hold}
         loop
         muted
         playsInline
@@ -153,13 +194,13 @@ function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean }) {
 }
 
 // Guided session: the coach clip when this move has one, otherwise the muscle crossfade.
-export function SessionDemo(props: { name: string; muscleSrc: string; coach: CoachId; strip?: boolean }) {
+export function SessionDemo(props: { name: string; muscleSrc: string; coach: CoachId; strip?: boolean; playing?: boolean; leadSec?: number; rate?: number; onRep?: () => void }) {
   const clip = coachDemo(props.coach, props.name);
   if (!clip) {
     if (props.strip) return null;
     return <FormDemo name={props.name} src={props.muscleSrc} />;
   }
-  return <CoachLoop clip={clip} strip={props.strip} label={props.name + " demonstrated by the " + coachLabel(props.coach).toLowerCase() + " coach"} />;
+  return <CoachLoop clip={clip} strip={props.strip} playing={props.playing} leadSec={props.leadSec} rate={props.rate} onRep={props.onRep} label={props.name + " demonstrated by the " + coachLabel(props.coach).toLowerCase() + " coach"} />;
 }
 
 // Library and workout step: Coach video or the muscle illustration.
