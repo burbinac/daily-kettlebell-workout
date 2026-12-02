@@ -25,6 +25,8 @@ const PUSH = ["Nice and smooth", "That's it", "Stay tight", "Looking strong", "K
 
 // Below this many seconds per rep there is only room for the number and the shortest calls.
 const ROOM_FOR_A_LINE_SEC = 2.6;
+// Below this, even a two-word call would be cut off by the next number, so she only counts.
+const ROOM_FOR_A_CALL_SEC = 1.9;
 
 export function repNumber(done: number, total: number, sides: number): string {
   const perSide = sides > 1 ? Math.floor(total / sides) : total;
@@ -44,10 +46,13 @@ export function repLine(move: string, done: number, total: number, sides: number
   let tail = "";
   if (left === 0) {
     if (sides > 1 && done < total) tail = eachWay ? "Now change direction" : "Switch sides";
+  } else if (paceSec < ROOM_FOR_A_CALL_SEC) {
+    tail = "";
   } else if (left === 1) {
     tail = "Last one";
   } else if (left === 2 && perSide >= 5) {
-    tail = "Two more";
+    // Never a number here: "Four. Two more" is heard as the count jumping back to two.
+    tail = "Almost there";
   } else if (paceSec >= ROOM_FOR_A_LINE_SEC) {
     if (count === 1) tail = lines[0] || "Let's go";
     else if (perSide >= 6 && count === Math.ceil(perSide / 2)) tail = "Halfway";
