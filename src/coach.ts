@@ -152,8 +152,7 @@ export function coachDemo(coach: CoachId, moveName: string, timing: TimingManife
   return clip;
 }
 
-// Spoken intro. Only the female coach has one today. It never autoplays.
-export function coachIntro(coach: CoachId): CoachClip | null {
-  if (coach !== "female") return null;
-  return { src: BASE + "female-intro.mp4", poster: BASE + "female-intro.jpg" };
+// Spoken intro, one per coach. It never autoplays.
+export function coachIntro(coach: CoachId): CoachClip {
+  return { src: BASE + coach + "-intro.mp4", poster: BASE + coach + "-intro.jpg" };
 }

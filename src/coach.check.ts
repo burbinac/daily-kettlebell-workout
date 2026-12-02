@@ -39,7 +39,7 @@ assert.equal(coachDemo("female", "Arm circles", timing), null);
 assert.deepEqual(parseTiming(null), {});
 assert.deepEqual(parseTiming([1, 2]), {});
 
-assert.ok(coachIntro("female"));
-assert.equal(coachIntro("male"), null);
+assert.deepEqual(coachIntro("female"), { src: "coaches/female-intro.mp4", poster: "coaches/female-intro.jpg" });
+assert.deepEqual(coachIntro("male"), { src: "coaches/male-intro.mp4", poster: "coaches/male-intro.jpg" });
 
 console.log("coach checks ok");

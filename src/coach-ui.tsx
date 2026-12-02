@@ -212,7 +212,6 @@ export function CoachIntro(props: { coach: CoachId }) {
       }
     }
   }, [props.coach]);
-  if (!clip) return null;
   // One button: Play intro starts it with sound (the tap allows audio on iOS), Pause intro stops it.
   function togglePlay() {
     const v = ref.current;
@@ -236,7 +235,7 @@ export function CoachIntro(props: { coach: CoachId }) {
           poster={clip.poster}
           playsInline
           preload="metadata"
-          aria-label="Female coach introduction"
+          aria-label={coachLabel(props.coach) + " coach introduction"}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onEnded={() => setPlaying(false)}
