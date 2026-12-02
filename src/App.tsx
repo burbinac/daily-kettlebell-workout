@@ -729,8 +729,10 @@ const clipBuf: Record<string, AudioBuffer> = {};
 let voiceToken = 0;
 let voiceNodes: AudioBufferSourceNode[] = [];
 
+// Each recording is remembered under its whole content. Short recordings share their length and their
+// opening bytes, so a shorter fingerprint made "four" play the recording of "two".
 function clipId(url: string): string {
-  return String(url.length) + ":" + url.slice(120, 180);
+  return url;
 }
 
 function ensureCtx(): AudioContext | null {
@@ -789,7 +791,23 @@ function stopClipWeb() {
   voiceNodes = [];
 }
 
+// The pause between two clips of one line. A rep line ("Seven. Last one") asks for a short one so it runs together.
+const CLIP_GAP_SEC = 0.15;
+const REP_LINE_GAP_SEC = 0.04;
+let nextClipGap = CLIP_GAP_SEC;
+
+// How long a line takes to say, from its recordings (32 kbps mp3, so 4000 bytes a second). Null without recordings.
+function speechSec(text: string): number | null {
+  const clips = clipsFor(text);
+  if (!clips) return null;
+  let total = (clips.length - 1) * CLIP_GAP_SEC;
+  for (const c of clips) total += ((c.length - c.indexOf(",") - 1) * 0.75) / 4000;
+  return total;
+}
+
 async function playClipsWeb(clips: string[], text: string) {
+  const gap = nextClipGap;
+  nextClipGap = CLIP_GAP_SEC;
   const my = ++voiceToken;
   const ctx = ensureCtx();
   if (!ctx) {
@@ -815,7 +833,7 @@ async function playClipsWeb(clips: string[], text: string) {
       src.buffer = b;
       src.connect(ctx.destination);
       src.start(when);
-      when += b.duration + 0.15;
+      when += b.duration + gap;
       voiceNodes.push(src);
     });
     duckMusic(ctx, when - ctx.currentTime);
@@ -941,11 +959,27 @@ function recordedLead(line: string): string {
 }
 
 // Counts the rep out loud, with a short line of company when the pace leaves room for one.
+// She only says what she can finish before the next rep's number: a line that would be cut off is left out,
+// and the last rep is the number alone because the next move is announced right after it.
 function sayRep(item: RunItem, done: number, paceSec: number) {
   const sides = item.sides || 1;
+  const number = repNumber(done, item.reps, sides);
   const line = repLine(canonicalMoveName(item.name), done, item.reps, sides, paceSec, !!item.eachWay);
-  if (clipsFor(line)) speak(line);
-  else sayIfRecorded(repNumber(done, item.reps, sides));
+  const sideChange = sides > 1 && done * 2 === item.reps;
+  const room = paceSec - 0.1 + (sideChange && item.leadSec ? SIDE_CHANGE_SEC : 0);
+  const length = speechSec(line);
+  const fits = done < item.reps && length !== null && length <= room;
+  nextClipGap = REP_LINE_GAP_SEC;
+  if (fits) speak(line);
+  else if (clipsFor(number)) speak(number);
+  else nextClipGap = CLIP_GAP_SEC;
+}
+
+// How long the coach's clip waits before rep one: until the move has been named, so the first number never talks over it.
+function leadFor(announcement: string): number {
+  const length = speechSec(announcement);
+  const spoken = length !== null ? length : announcement.split(/\s+/).length * 0.4;
+  return Math.min(8, Math.max(CLIP_LEAD_SEC, Math.round((0.65 + spoken + 0.4) * 10) / 10));
 }
 
 function hush() {
@@ -997,15 +1031,16 @@ const SLOWEST_REP_SEC = 4.5;
 const FASTEST_CLIP_RATE = 1.75;
 
 // Time and pace for a rep move: the coach's clip speed when there is one, otherwise three seconds a rep.
-function repPlan(coach: CoachId, name: string, amount: string, reps: number): { secs: number; paceSec: number; leadSec: number; clipRate: number; sides: number; eachWay: boolean } {
+function repPlan(coach: CoachId, name: string, amount: string, reps: number, announcement: string): { secs: number; paceSec: number; leadSec: number; clipRate: number; sides: number; eachWay: boolean } {
   const sides = /each/.test(amount) ? 2 : 1;
   const eachWay = /each way/.test(amount);
   const filmedPace = repPaceSec(coach, name);
   if (filmedPace === null) return { secs: Math.max(20, reps * CLOCK_PACE_SEC), paceSec: CLOCK_PACE_SEC, leadSec: 0, clipRate: 1, sides, eachWay };
   const clipRate = Math.min(FASTEST_CLIP_RATE, Math.max(1, filmedPace / SLOWEST_REP_SEC));
   const clipPace = filmedPace / clipRate;
+  const leadSec = leadFor(announcement);
   // One spare rep of time, so the clock never ends the move before the coach finishes her last rep.
-  return { secs: Math.ceil(CLIP_LEAD_SEC + (reps + 1) * clipPace + (sides > 1 ? SIDE_CHANGE_SEC : 0)), paceSec: clipPace, leadSec: CLIP_LEAD_SEC, clipRate, sides, eachWay };
+  return { secs: Math.ceil(leadSec + (reps + 1) * clipPace + (sides > 1 ? SIDE_CHANGE_SEC : 0)), paceSec: clipPace, leadSec, clipRate, sides, eachWay };
 }
 
 // Reads "15 reps", "10 each way", "30 sec each leg" into a rep target or a number of seconds. "Each side/way/leg" counts both sides.
@@ -2120,8 +2155,9 @@ export default function App() {
   const script: RunItem[] = [];
   WARMUP.forEach((row: string[], wi: number) => {
     const t = parseTarget(row[1]);
-    const plan = t.reps > 0 ? repPlan(coach, row[0], row[1], t.reps) : null;
-    script.push({ kind: "move", stage: wi < 2 ? 0 : 1, stageName: "Warm up", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: plan ? plan.secs : t.secs, reps: t.reps, round: 0, moveIdx: 0, ...(plan || {}) });
+    const warmSay = sayMove({ name: row[0], amount: row[1], cue: "" });
+    const plan = t.reps > 0 ? repPlan(coach, row[0], row[1], t.reps, (wi === 0 ? "Warm up. " : "") + warmSay) : null;
+    script.push({ kind: "move", stage: wi < 2 ? 0 : 1, stageName: "Warm up", name: row[0], say: warmSay, secs: plan ? plan.secs : t.secs, reps: t.reps, round: 0, moveIdx: 0, ...(plan || {}) });
   });
   for (let r = 1; r <= ROUNDS; r++) {
     const isFinalRound = !!w.finalMove && r === ROUNDS;
@@ -2135,14 +2171,15 @@ export default function App() {
       }
       const t = isFinalRound ? { reps: 0, secs: 0 } : parseTarget(m.amount);
       const isReps = !isFinalRound && t.reps > 0;
-      const plan = isReps ? repPlan(coach, m.name, m.amount, t.reps) : null;
+      const moveSay = (k === 0 ? "Round " + String(r) + ". " + recordedLead(roundPush(r, ROUNDS)) : "") + sayMove(m);
+      const plan = isReps ? repPlan(coach, m.name, m.amount, t.reps, moveSay) : null;
       script.push({
         ...(plan || {}),
         kind: "move",
         stage: moveStage,
         stageName: "Main set",
         name: m.name,
-        say: (k === 0 ? "Round " + String(r) + ". " + recordedLead(roundPush(r, ROUNDS)) : "") + sayMove(m),
+        say: moveSay,
         secs: isFinalRound ? w.finalSec || w.workSec : plan ? plan.secs : w.workSec,
         reps: isReps ? t.reps : 0,
         round: r,
@@ -2241,7 +2278,9 @@ export default function App() {
     const stageChange = nxt.stageName !== cur.stageName;
     const big = stageChange || nxt.kind === "rest" || cur.kind === "rest";
     beep(big ? 2 : 1);
-    speak((stageChange ? nxt.stageName + ". " : "") + nxt.say, big ? 650 : 350);
+    // After a counted set the last number gets a moment to land before the next thing is announced.
+    const counted = cur.kind === "move" && cur.reps > 0;
+    speak((stageChange ? nxt.stageName + ". " : "") + nxt.say, counted ? 950 : big ? 650 : 350);
     if (nxt.kind === "rest" && nxt.preview) scheduleFormCue(nxt.preview);
     setRunIdx(fromIdx + 1);
     setRunLeft(nxt.secs);
