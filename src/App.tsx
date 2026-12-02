@@ -2195,6 +2195,15 @@ export default function App() {
     script.push({ kind: "move", stage: stretchStage(ci), stageName: "Cool down", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: t.secs > 0 ? t.secs : 30, reps: 0, round: 0, moveIdx: 0 });
   });
   const curItem: RunItem | undefined = runPhase === "run" ? script[runIdx] : undefined;
+  // The move whose coach clip is on screen right now: the clip that goes full screen when the phone turns sideways.
+  const fullVideoName: string | null = !curItem ? null
+    : curItem.kind === "move" ? (coachDemo(coach, curItem.name) ? curItem.name : null)
+    : curItem.preview && coachDemo(coach, curItem.preview) ? curItem.preview : null;
+  function toggleRun() {
+    if (runOn) hush();
+    else if (curItem && curItem.kind === "rest" && curItem.preview) scheduleFormCue(curItem.preview);
+    setRunOn(!runOn);
+  }
 
   // Reps tick by themselves: the move's time divided by its rep count is the seconds per rep. A tap adds one rep on top.
   const paceSec: number = curItem && curItem.paceSec ? curItem.paceSec : CLOCK_PACE_SEC;
@@ -3230,7 +3239,7 @@ export default function App() {
         </div>
       )}
       {runPhase === "run" && curItem ? (
-        <div className={"kb-run" + (curItem.kind === "rest" && curItem.preview ? " kb-resting" : "")} style={{ display: "flex", flexDirection: "column", gap: 16, background: theme.bg.subtle, borderRadius: 28, padding: "22px 20px", border: "2px solid #A78BFA", boxShadow: "0 0 26px rgba(167, 139, 250, 0.28)" }}>
+        <div className={"kb-run" + (curItem.kind === "rest" && curItem.preview ? " kb-resting" : "") + (fullVideoName ? " kb-full-on" : "")} style={{ display: "flex", flexDirection: "column", gap: 16, background: theme.bg.subtle, borderRadius: 28, padding: "22px 20px", border: "2px solid #A78BFA", boxShadow: "0 0 26px rgba(167, 139, 250, 0.28)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
             <div style={{ background: "#A78BFA", color: "#14102A", fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: 999, padding: "6px 12px" }}>Full session</div>
             <div style={{ fontSize: 13, color: theme.text.secondary }}>{String(runIdx + 1) + " of " + String(script.length)}</div>
@@ -3288,11 +3297,7 @@ export default function App() {
               Stop
             </button>
             <button
-              onClick={() => {
-                if (runOn) hush();
-                else if (curItem && curItem.kind === "rest" && curItem.preview) scheduleFormCue(curItem.preview);
-                setRunOn(!runOn);
-              }}
+              onClick={toggleRun}
               style={{ ...SMALL_BTN, flex: 1, height: 48, borderRadius: 24, border: "none", cursor: "pointer", background: "#22D3EE", color: "#04121A" }}
             >
               {runOn ? "Pause" : "Resume"}
@@ -3301,6 +3306,14 @@ export default function App() {
           <button onClick={toggleMusic} aria-pressed={music} style={{ ...SMALL_BTN, alignSelf: "center", border: "none", cursor: "pointer", background: "transparent", color: theme.text.secondary }}>
             {music ? "Mute music" : "Play music"}
           </button>
+          {fullVideoName ? (
+            <button type="button" className="kb-full-hud" onClick={toggleRun} aria-label={runOn ? "Pause session" : "Resume session"}>
+              <span className="kb-full-tag kb-full-name">{curItem.kind === "rest" ? "Next: " + fullVideoName : fullVideoName}</span>
+              <span className="kb-full-tag kb-full-time">{clockOf(Math.max(0, runLeft))}</span>
+              {curItem.kind === "move" && curItem.reps > 0 ? <span className="kb-full-tag kb-full-reps">{String(repCount) + "/" + String(curItem.reps)}</span> : null}
+              {runOn ? null : <span className="kb-full-tag kb-full-paused">Paused · Tap to resume</span>}
+            </button>
+          ) : null}
         </div>
       ) : null}
       {runPhase !== "run" && wkView === "overview" ? overviewBody() : (
