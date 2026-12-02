@@ -72,7 +72,7 @@
     "fps": 24,
     "duration": 10.042,
     "loopStart": 0.08,
-    "loopEnd": 10.0,
+    "loopEnd": 10,
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": true
@@ -94,15 +94,117 @@
   "female-halo": {
     "mode": "reps",
     "fps": 24,
-    "duration": 3.0,
+    "duration": 3,
     "loopStart": 0,
-    "loopEnd": 3.0,
+    "loopEnd": 3,
     "repPeaks": [
       2.92
     ],
     "allRepPeaks": [
       2.92
     ],
+    "switchSidesHalfway": false
+  },
+  "female-bodyweight-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.917,
+    "loopStart": 0,
+    "loopEnd": 3.917,
+    "repPeaks": [
+      3.84
+    ],
+    "allRepPeaks": [
+      3.84
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-overhead-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.917,
+    "loopStart": 0,
+    "loopEnd": 3.917,
+    "repPeaks": [
+      3.84
+    ],
+    "allRepPeaks": [
+      3.84
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-deadlift-to-row": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.917,
+    "loopStart": 0,
+    "loopEnd": 4.917,
+    "repPeaks": [
+      2.46,
+      4.84
+    ],
+    "allRepPeaks": [
+      2.46,
+      4.84
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-plank-pull-through": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.917,
+    "loopStart": 0,
+    "loopEnd": 4.917,
+    "repPeaks": [
+      4.84
+    ],
+    "allRepPeaks": [
+      4.84
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-arm-circles": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.958,
+    "loopStart": 0,
+    "loopEnd": 2.958,
+    "repPeaks": [
+      2.88
+    ],
+    "allRepPeaks": [
+      2.88
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-hamstring-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 3.542,
+    "loopStart": 0,
+    "loopEnd": 3.542,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "female-hip-flexor-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 3.5,
+    "loopStart": 0,
+    "loopEnd": 3.5,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "female-chest-shoulder-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 3.5,
+    "loopStart": 0,
+    "loopEnd": 3.5,
+    "repPeaks": [],
+    "allRepPeaks": [],
     "switchSidesHalfway": false
   }
 }
