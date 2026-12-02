@@ -28,4 +28,5 @@ for (const f of ["favicon.svg", "favicon.ico", "favicon-16.png", "favicon-16x16.
 cpSync("src/coaches", "dist/coaches", { recursive: true });
 cpSync("src/coaches", "coaches", { recursive: true });
 cpSync("src/muscles", "dist/muscles", { recursive: true });
+cpSync("src/music", "dist/music", { recursive: true });
 cpSync("src/muscles", "muscles", { recursive: true });
