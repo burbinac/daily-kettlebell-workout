@@ -2,77 +2,71 @@
   "female-goblet-squat": {
     "mode": "reps",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 6.62,
-    "loopEnd": 9.25,
+    "duration": 2.667,
+    "loopStart": 0,
+    "loopEnd": 2.667,
     "repPeaks": [
-      9.1
+      2.48
     ],
     "allRepPeaks": [
-      5.5,
-      9.1
+      2.48
     ],
     "switchSidesHalfway": false
   },
   "female-two-hand-swing": {
     "mode": "reps",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 0.08,
-    "loopEnd": 4.96,
+    "duration": 4.917,
+    "loopStart": 0,
+    "loopEnd": 4.917,
     "repPeaks": [
-      0.88,
-      2.54,
-      4.12
+      0.8,
+      2.46,
+      4.04
     ],
     "allRepPeaks": [
-      0.88,
-      2.54,
-      4.12,
-      5.75,
-      7.54,
-      9.38
+      0.8,
+      2.46,
+      4.04
     ],
     "switchSidesHalfway": false
   },
   "female-hip-hinge-no-weight": {
     "mode": "reps",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 0.04,
-    "loopEnd": 5.54,
+    "duration": 5.5,
+    "loopStart": 0,
+    "loopEnd": 5.5,
     "repPeaks": [
-      4.21
+      4.17
     ],
     "allRepPeaks": [
-      4.21,
-      9.46
+      4.17
     ],
     "switchSidesHalfway": false
   },
   "female-kettlebell-deadlift": {
     "mode": "reps",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 2.5,
-    "loopEnd": 9.17,
+    "duration": 6.708,
+    "loopStart": 0,
+    "loopEnd": 6.708,
     "repPeaks": [
-      5.54,
-      8.96
+      3.04,
+      6.46
     ],
     "allRepPeaks": [
-      2.25,
-      5.54,
-      8.96
+      3.04,
+      6.46
     ],
     "switchSidesHalfway": false
   },
   "female-suitcase-carry": {
     "mode": "timed",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 0.08,
-    "loopEnd": 10,
+    "duration": 9.958,
+    "loopStart": 0,
+    "loopEnd": 9.958,
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": true
@@ -80,14 +74,14 @@
   "female-hip-bridge": {
     "mode": "reps",
     "fps": 24,
-    "duration": 10.042,
-    "loopStart": 1.38,
-    "loopEnd": 8.96,
+    "duration": 7.583,
+    "loopStart": 0,
+    "loopEnd": 7.583,
     "repPeaks": [
-      8.17
+      6.79
     ],
     "allRepPeaks": [
-      8.17
+      6.79
     ],
     "switchSidesHalfway": false
   },
