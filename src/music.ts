@@ -5,11 +5,15 @@ const MUSIC_KEY = "kettlebell-music-v1";
 const MUSIC_URL = "music/gym-beat.mp3";
 const LOOP_START = 0.5;
 const LOOP_END = 64.5;
-const VOLUME = 0.25;
+// The beat is mastered much louder than the coach's recordings, so it sits well under the voice
+// and drops further while the coach is speaking.
+const VOLUME = 0.16;
+const DUCKED_VOLUME = 0.05;
 
 let beat: AudioBuffer | null = null;
 let loading: Promise<AudioBuffer | null> | null = null;
 let source: AudioBufferSourceNode | null = null;
+let volume: GainNode | null = null;
 let wanted = false;
 let startedAt = 0;
 let resumeFrom = LOOP_START;
@@ -66,6 +70,7 @@ export function startMusic(ctx: AudioContext | null) {
     const gain = ctx.createGain();
     gain.gain.value = VOLUME;
     gain.connect(ctx.destination);
+    volume = gain;
     const node = ctx.createBufferSource();
     node.buffer = buf;
     node.loop = true;
@@ -89,9 +94,32 @@ export function stopMusic(ctx: AudioContext | null) {
   }
   source.disconnect();
   source = null;
+  volume = null;
+}
+
+// Lowers the beat while the coach speaks for the next `seconds`, then brings it back.
+export function duckMusic(ctx: AudioContext, seconds: number) {
+  if (!volume) return;
+  const now = ctx.currentTime;
+  volume.gain.cancelScheduledValues(now);
+  volume.gain.setTargetAtTime(DUCKED_VOLUME, now, 0.08);
+  volume.gain.setTargetAtTime(VOLUME, now + seconds, 0.3);
 }
 
 // A new session starts the beat from the top instead of from the last pause.
 export function rewindMusic() {
   resumeFrom = LOOP_START;
+}
+
+// With the app's music off, the user may be playing their own (Spotify, Apple Music). On iPhone a
+// web page normally takes over the sound and pauses other apps; asking for an "ambient" session
+// lets the coach's voice and the beeps play on top instead. Browsers without this setting ignore it.
+export function shareSoundWithOtherApps(share: boolean) {
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = share ? "ambient" : "auto";
+  } catch {
+    // an older browser that does not know this type: the app plays as before
+  }
 }
