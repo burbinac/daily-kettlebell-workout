@@ -2,7 +2,7 @@ import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "g
 import { AccountRows } from "./auth";
 import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, canonicalMoveName, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
 import { loadCoach, saveCoach, coachDemo } from "./coach";
-import { loadMusic, rewindMusic, saveMusic, startMusic, stopMusic } from "./music";
+import { duckMusic, loadMusic, rewindMusic, saveMusic, shareSoundWithOtherApps, startMusic, stopMusic } from "./music";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
 import { loadVoiceClips } from "./voice-loader";
@@ -625,6 +625,8 @@ let audioCtx: AudioContext | null = null;
 // Set by App on every render from the sound settings.
 let muted = false;
 let voiceOff = false;
+// True while the app's music is off, so the user's own music app can keep playing.
+let ownMusic = false;
 let voiceCoach: CoachId = "female";
 let speakTimer: ReturnType<typeof setTimeout> | null = null;
 let cueTimer: ReturnType<typeof setTimeout> | null = null;
@@ -810,12 +812,12 @@ async function playClipsWeb(clips: string[], text: string) {
     bufs.forEach((b: AudioBuffer) => {
       const src = ctx.createBufferSource();
       src.buffer = b;
-      src.playbackRate.value = 0.7;
       src.connect(ctx.destination);
       src.start(when);
-      when += b.duration / 0.7 + 0.15;
+      when += b.duration + 0.15;
       voiceNodes.push(src);
     });
+    duckMusic(ctx, when - ctx.currentTime);
     voiceNote = "clip is playing (sound engine)";
   } catch {
     voiceNote = "clip failed to start, using phone voice";
@@ -1197,11 +1199,14 @@ function unlockAudio() {
     sfxNote = "audio failed: " + (e && typeof e === "object" && "message" in e ? String((e as { message: string }).message).slice(0, 60) : "unknown");
   }
   try {
-    if (!keepAlive) {
-      keepAlive = makeAudio(silentWavUrl());
-      keepAlive.loop = true;
+    // The silent keep-alive player would take the sound away from the user's own music app.
+    if (!ownMusic) {
+      if (!keepAlive) {
+        keepAlive = makeAudio(silentWavUrl());
+        keepAlive.loop = true;
+      }
+      keepAlive.play().catch(() => {});
     }
-    keepAlive.play().catch(() => {});
   } catch {
     // media not available here
   }
@@ -1905,6 +1910,7 @@ export default function App() {
   }, [tab, jumpGlossary]);
   muted = mute;
   voiceOff = !voice;
+  ownMusic = !music;
   voiceCoach = coach;
   const baseW = (track === "form" ? FORM_FIRST : WORKOUTS)[day] as Workout;
   const cfgKey = track === "form" ? "form-" + day : day;
@@ -1983,6 +1989,10 @@ export default function App() {
   useEffect(() => {
     if (runPhase !== "run") releaseAudio();
   }, [runPhase]);
+  useEffect(() => {
+    shareSoundWithOtherApps(!music);
+    if (!music) releaseAudio();
+  }, [music]);
   // The beat plays only while a session is running, and stops with a pause.
   useEffect(() => {
     if (runPhase === "run" && runOn && music) startMusic(ensureCtx());
@@ -4233,7 +4243,7 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: theme.fill.secondary, borderRadius: 14, padding: "6px 10px 6px 14px" }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.primary }}>Music</div>
-                <div style={{ fontSize: 12, lineHeight: "16px", color: theme.text.secondary, marginTop: 2 }}>Plays a gym beat during a session.</div>
+                <div style={{ fontSize: 12, lineHeight: "16px", color: theme.text.secondary, marginTop: 2 }}>Plays a gym beat during a session. Turn it off to play your own music.</div>
               </div>
               <button onClick={toggleMusic} style={{ ...SMALL_BTN, border: "none", cursor: "pointer", background: music ? "#22D3EE" : theme.border.subtle, color: music ? "#04121A" : theme.text.primary }}>
                 {music ? "On" : "Off"}
