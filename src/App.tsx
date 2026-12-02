@@ -1,6 +1,6 @@
 import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "grok/canvas";
 import { AccountRows } from "./auth";
-import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
+import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, canonicalMoveName, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
 import { loadCoach, saveCoach, coachDemo } from "./coach";
 import { loadMusic, rewindMusic, saveMusic, startMusic, stopMusic } from "./music";
 import type { CoachId } from "./coach";
@@ -917,11 +917,12 @@ function scheduleFormCue(name: string) {
   if (cueTimer) clearTimeout(cueTimer);
   cueTimer = null;
   if (voiceOff || !name) return;
-  const line = cueSpeech(name);
+  // The cues are recorded once per move, so a name variant ("Halos, light bell") uses its main move's recording.
+  const recorded = cueSpeech(canonicalMoveName(name));
+  const line = clipsFor(recorded) ? recorded : cueSpeech(name);
   cueTimer = setTimeout(() => {
     cueTimer = null;
-    if (voiceOff) return;
-    speakSynth(line);
+    speak(line);
   }, 3200);
 }
 
@@ -3172,6 +3173,9 @@ export default function App() {
               {runOn ? "Pause" : "Resume"}
             </button>
           </div>
+          <button onClick={toggleMusic} aria-pressed={music} style={{ ...SMALL_BTN, alignSelf: "center", border: "none", cursor: "pointer", background: "transparent", color: theme.text.secondary }}>
+            {music ? "Mute music" : "Play music"}
+          </button>
         </div>
       ) : null}
       {runPhase !== "run" && wkView === "overview" ? overviewBody() : (
