@@ -2199,6 +2199,13 @@ export default function App() {
   const fullVideoName: string | null = !curItem ? null
     : curItem.kind === "move" ? (coachDemo(coach, curItem.name) ? curItem.name : null)
     : curItem.preview && coachDemo(coach, curItem.preview) ? curItem.preview : null;
+  // Loads the next clip's poster while this item plays, so the change of move shows a picture, not black.
+  const nextItem: RunItem | undefined = runPhase === "run" ? script[runIdx + 1] : undefined;
+  const nextClip = nextItem ? coachDemo(coach, nextItem.kind === "move" ? nextItem.name : nextItem.preview || "") : null;
+  const nextPoster: string = nextClip ? nextClip.poster : "";
+  useEffect(() => {
+    if (nextPoster) new Image().src = nextPoster;
+  }, [nextPoster]);
   function toggleRun() {
     if (runOn) hush();
     else if (curItem && curItem.kind === "rest" && curItem.preview) scheduleFormCue(curItem.preview);
