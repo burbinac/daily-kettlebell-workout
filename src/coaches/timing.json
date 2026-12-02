@@ -76,5 +76,19 @@
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": true
+  },
+  "female-hip-bridge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.042,
+    "loopStart": 1.38,
+    "loopEnd": 8.96,
+    "repPeaks": [
+      8.17
+    ],
+    "allRepPeaks": [
+      8.17
+    ],
+    "switchSidesHalfway": false
   }
 }
