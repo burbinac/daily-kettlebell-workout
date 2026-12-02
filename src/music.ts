@@ -7,8 +7,8 @@ const LOOP_START = 0.5;
 const LOOP_END = 64.5;
 // The beat is mastered much louder than the coach's recordings, so it sits well under the voice
 // and drops further while the coach is speaking.
-const VOLUME = 0.16;
-const DUCKED_VOLUME = 0.05;
+const VOLUME = 0.3;
+const DUCKED_VOLUME = 0.1;
 
 let beat: AudioBuffer | null = null;
 let loading: Promise<AudioBuffer | null> | null = null;

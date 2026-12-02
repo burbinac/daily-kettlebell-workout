@@ -156,9 +156,11 @@
     "loopStart": 0,
     "loopEnd": 4.917,
     "repPeaks": [
+      2.42,
       4.84
     ],
     "allRepPeaks": [
+      2.42,
       4.84
     ],
     "switchSidesHalfway": false
@@ -170,9 +172,11 @@
     "loopStart": 0,
     "loopEnd": 2.958,
     "repPeaks": [
+      1.44,
       2.88
     ],
     "allRepPeaks": [
+      1.44,
       2.88
     ],
     "switchSidesHalfway": false

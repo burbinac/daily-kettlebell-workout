@@ -1,7 +1,8 @@
 import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "grok/canvas";
 import { AccountRows } from "./auth";
 import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, canonicalMoveName, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
-import { loadCoach, saveCoach, coachDemo } from "./coach";
+import { loadCoach, saveCoach, coachDemo, repPaceSec } from "./coach";
+import { repLine, repNumber, roundPraise, roundPush } from "./rep-talk";
 import { duckMusic, loadMusic, rewindMusic, saveMusic, shareSoundWithOtherApps, startMusic, stopMusic } from "./music";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
@@ -928,6 +929,25 @@ function scheduleFormCue(name: string) {
   }, 3200);
 }
 
+// The coach's own recordings only: a line without one stays unsaid instead of going to the phone's voice.
+function sayIfRecorded(line: string) {
+  if (line && clipsFor(line)) speak(line);
+}
+
+// A lead-in line for an announcement, kept only when this coach has it recorded, so the rest of the
+// announcement never drops to the phone's voice because of it.
+function recordedLead(line: string): string {
+  return clipsFor(line) ? line + ". " : "";
+}
+
+// Counts the rep out loud, with a short line of company when the pace leaves room for one.
+function sayRep(item: RunItem, done: number, paceSec: number) {
+  const sides = item.sides || 1;
+  const line = repLine(canonicalMoveName(item.name), done, item.reps, sides, paceSec, !!item.eachWay);
+  if (clipsFor(line)) speak(line);
+  else sayIfRecorded(repNumber(done, item.reps, sides));
+}
+
 function hush() {
   if (speakTimer) {
     clearTimeout(speakTimer);
@@ -957,6 +977,33 @@ interface RunItem {
   round: number;
   moveIdx: number;
   preview?: string;
+  // Rep moves only. paceSec: seconds per rep. leadSec: the pause before rep one when the coach's clip sets the pace (0 when the clock does).
+  // sides: 2 for "each side" amounts. eachWay: the sides are directions, not arms or legs.
+  paceSec?: number;
+  leadSec?: number;
+  // How much faster than filmed the clip plays, for the slow, held demonstrations.
+  clipRate?: number;
+  sides?: number;
+  eachWay?: boolean;
+}
+
+// With a clip, the coach's own speed sets the pace and she waits this long while the move is named.
+const CLIP_LEAD_SEC = 3;
+const CLOCK_PACE_SEC = 3;
+// A clip filmed slower than this per rep is played faster, up to the limit, so a set does not drag.
+const SLOWEST_REP_SEC = 4.5;
+const FASTEST_CLIP_RATE = 1.75;
+
+// Time and pace for a rep move: the coach's clip speed when there is one, otherwise three seconds a rep.
+function repPlan(coach: CoachId, name: string, amount: string, reps: number): { secs: number; paceSec: number; leadSec: number; clipRate: number; sides: number; eachWay: boolean } {
+  const sides = /each/.test(amount) ? 2 : 1;
+  const eachWay = /each way/.test(amount);
+  const filmedPace = repPaceSec(coach, name);
+  if (filmedPace === null) return { secs: Math.max(20, reps * CLOCK_PACE_SEC), paceSec: CLOCK_PACE_SEC, leadSec: 0, clipRate: 1, sides, eachWay };
+  const clipRate = Math.min(FASTEST_CLIP_RATE, Math.max(1, filmedPace / SLOWEST_REP_SEC));
+  const clipPace = filmedPace / clipRate;
+  // One spare rep of time, so the clock never ends the move before the coach finishes her last rep.
+  return { secs: Math.ceil(CLIP_LEAD_SEC + (reps + 1) * clipPace), paceSec: clipPace, leadSec: CLIP_LEAD_SEC, clipRate, sides, eachWay };
 }
 
 // Reads "15 reps", "10 each way", "30 sec each leg" into a rep target or a number of seconds. "Each side/way/leg" counts both sides.
@@ -2069,7 +2116,8 @@ export default function App() {
   const script: RunItem[] = [];
   WARMUP.forEach((row: string[], wi: number) => {
     const t = parseTarget(row[1]);
-    script.push({ kind: "move", stage: wi < 2 ? 0 : 1, stageName: "Warm up", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: t.reps > 0 ? Math.max(20, t.reps * 3) : t.secs, reps: t.reps, round: 0, moveIdx: 0 });
+    const plan = t.reps > 0 ? repPlan(coach, row[0], row[1], t.reps) : null;
+    script.push({ kind: "move", stage: wi < 2 ? 0 : 1, stageName: "Warm up", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: plan ? plan.secs : t.secs, reps: t.reps, round: 0, moveIdx: 0, ...(plan || {}) });
   });
   for (let r = 1; r <= ROUNDS; r++) {
     const isFinalRound = !!w.finalMove && r === ROUNDS;
@@ -2079,17 +2127,19 @@ export default function App() {
       const lookSec = betweenRounds ? w.restSec : FORM_LOOK_SEC;
       const moveStage = isFinalRound ? practiceIdx : 2 + k;
       if (lookSec > 0) {
-        script.push({ kind: "rest", stage: moveStage, stageName: "Main set", name: "Rest", say: "Rest, " + String(lookSec) + " seconds", secs: lookSec, reps: 0, round: r, moveIdx: -1, preview: m.name });
+        script.push({ kind: "rest", stage: moveStage, stageName: "Main set", name: "Rest", say: (betweenRounds ? recordedLead(roundPraise(r)) : "") + "Rest, " + String(lookSec) + " seconds", secs: lookSec, reps: 0, round: r, moveIdx: -1, preview: m.name });
       }
       const t = isFinalRound ? { reps: 0, secs: 0 } : parseTarget(m.amount);
       const isReps = !isFinalRound && t.reps > 0;
+      const plan = isReps ? repPlan(coach, m.name, m.amount, t.reps) : null;
       script.push({
+        ...(plan || {}),
         kind: "move",
         stage: moveStage,
         stageName: "Main set",
         name: m.name,
-        say: (k === 0 ? "Round " + String(r) + ". " : "") + sayMove(m),
-        secs: isFinalRound ? w.finalSec || w.workSec : isReps ? Math.max(20, t.reps * 3) : w.workSec,
+        say: (k === 0 ? "Round " + String(r) + ". " + recordedLead(roundPush(r, ROUNDS)) : "") + sayMove(m),
+        secs: isFinalRound ? w.finalSec || w.workSec : plan ? plan.secs : w.workSec,
         reps: isReps ? t.reps : 0,
         round: r,
         moveIdx: k,
@@ -2106,18 +2156,36 @@ export default function App() {
   const curItem: RunItem | undefined = runPhase === "run" ? script[runIdx] : undefined;
 
   // Reps tick by themselves: the move's time divided by its rep count is the seconds per rep. A tap adds one rep on top.
-  const autoReps: number = curItem && curItem.reps > 0 ? Math.min(curItem.reps, Math.floor((curItem.secs - Math.max(0, runLeft)) / (curItem.secs / curItem.reps) + 0.0001)) : 0;
-  const repCount: number = curItem && curItem.reps > 0 ? Math.min(curItem.reps, autoReps + runCount) : 0;
+  const paceSec: number = curItem && curItem.paceSec ? curItem.paceSec : CLOCK_PACE_SEC;
+  const clipPaced: boolean = !!curItem && !!curItem.leadSec;
+  const elapsed: number = curItem ? curItem.secs - Math.max(0, runLeft) : 0;
+  // With a clip, each rep the coach finishes on screen counts one (see onCoachRep). The clock only steps in,
+  // a rep and a half late, if the video is not playing.
+  const autoReps: number = !curItem || curItem.reps <= 0 ? 0
+    : clipPaced ? Math.max(0, Math.floor((elapsed - (curItem.leadSec || 0) - 1.5 * paceSec) / paceSec))
+    : Math.min(curItem.reps, Math.floor(elapsed / (curItem.secs / curItem.reps) + 0.0001));
+  const repCount: number = !curItem || curItem.reps <= 0 ? 0 : Math.min(curItem.reps, clipPaced ? Math.max(autoReps, runCount) : autoReps + runCount);
   // One tick per rep, auto or tapped. The last rep gets the beep instead.
   useEffect(() => {
     if (!runOn || !curItem || curItem.reps <= 0 || repCount <= 0) return;
+    sayRep(curItem, repCount, paceSec);
     if (repCount >= curItem.reps) {
-      // Taps put the count ahead of the clock: finish the move now instead of waiting for the timer.
+      // The last rep is done ahead of the clock: finish the move now instead of waiting for the timer.
       if (runLeft > 0) advance();
       return;
     }
     tick(repCount);
   }, [repCount, runIdx]);
+  // Holds and carries have no reps to count, so the coach marks the middle and the end instead.
+  useEffect(() => {
+    if (!runOn || !curItem || curItem.kind !== "move" || curItem.reps > 0 || curItem.secs < 20) return;
+    const eachSide = /each/.test(curItem.say);
+    if (runLeft === Math.floor(curItem.secs / 2)) sayIfRecorded(eachSide ? "Switch sides" : "Halfway. Keep breathing");
+    else if (runLeft === 8 && curItem.secs >= 40) sayIfRecorded("Almost there");
+  }, [runLeft, runIdx]);
+  function onCoachRep() {
+    if (runOn) setRunCount((c: number) => c + 1);
+  }
   const repTag = (idx: number): string => (curItem && runIdx === idx && curItem.kind === "move" && curItem.reps > 0 ? String(repCount) + "/" + String(curItem.reps) : "");
 
   function finishRun() {
@@ -3142,7 +3210,7 @@ export default function App() {
           </div>
           {curItem.kind === "move" && coachDemo(coach, curItem.name) ? (
             <div className="kb-run-work-demo">
-              <SessionDemo name={curItem.name} muscleSrc={thumbOf(curItem.name)} coach={coach} strip />
+              <SessionDemo key={runIdx} name={curItem.name} muscleSrc={thumbOf(curItem.name)} coach={coach} strip playing={runOn} leadSec={curItem.leadSec} rate={curItem.clipRate} onRep={curItem.reps > 0 ? onCoachRep : undefined} />
             </div>
           ) : null}
           {curItem.kind === "move" && curItem.reps > 0 ? (
@@ -3154,7 +3222,7 @@ export default function App() {
             >
               <div style={{ fontSize: 72, fontWeight: 800, lineHeight: "76px", letterSpacing: "-0.02em" }}>{String(repCount) + "/" + String(curItem.reps)}</div>
               <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.secondary, fontVariantNumeric: "tabular-nums" }}>{clockOf(Math.max(0, runLeft)) + " left"}</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: theme.text.secondary }}>{"Counts itself, " + String(Math.round((curItem.secs / curItem.reps) * 10) / 10) + "s per rep. Tap to speed up"}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: theme.text.secondary }}>{clipPaced ? "Counts with the coach. Tap to speed up" : "Counts itself, " + String(Math.round(paceSec * 10) / 10) + "s per rep. Tap to speed up"}</div>
             </button>
           ) : null}
           {curItem.kind === "rest" && curItem.preview ? (

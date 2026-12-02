@@ -298,11 +298,11 @@
   .kb-coach-intro-bar button:first-child, .kb-coach-intro-bar button[aria-pressed="true"] { background: #22D3EE; color: #04121A; }
   .kb-coach-opt:focus-visible, .kb-media-toggle button:focus-visible, .kb-coach-intro-bar button:focus-visible, .kb-coach-play:focus-visible { outline: 2px solid #22D3EE; outline-offset: 2px; }
   .kb-running .kb-media-toggle { display: none; }
-  @media (max-width: 1099px) {
-    .kb-running .kb-coach-step { display: none; }
-  }
+  /* During a session the coach clip sits in the run panel, whole and full width, on every screen size. */
+  .kb-running .kb-coach-step { display: none; }
+  .kb-run-work-demo .kb-coach-strip { aspect-ratio: 16 / 9; height: auto; }
+  .kb-run-work-demo .kb-coach-strip video { object-fit: contain; }
   @media (min-width: 1100px) {
-    .kb-run-work-demo { display: none !important; }
     .kb-workout.kb-running > .kb-run.kb-resting ~ .kb-wk-stage .kb-coach-step { display: none; }
     .kb-rest-preview .kb-coach-frame { aspect-ratio: auto; height: 240px; }
     .kb-move-pic .kb-coach-frame, .kb-lib-detail .kb-coach-frame { max-height: 520px; }
