@@ -2,6 +2,7 @@ import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "g
 import { AccountRows } from "./auth";
 import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
 import { loadCoach, saveCoach, coachDemo } from "./coach";
+import { loadMusic, rewindMusic, saveMusic, startMusic, stopMusic } from "./music";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
 import { loadVoiceClips } from "./voice-loader";
@@ -1846,6 +1847,7 @@ export default function App() {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [cfg, setCfg] = useState<Record<string, DayCfg>>(() => loadCfg());
   const [mute, setMute] = useState<boolean>(() => loadMute());
+  const [music, setMusic] = useState<boolean>(() => loadMusic());
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [settingsMore, setSettingsMore] = useState<boolean>(false);
   const [menuPinned, setMenuPinned] = useState<boolean>(false);
@@ -1962,6 +1964,11 @@ export default function App() {
       // not saved
     }
   }
+  function toggleMusic() {
+    const next = !music;
+    setMusic(next);
+    saveMusic(next);
+  }
   const ROUNDS: number = w.rounds;
   const ROUND_LIST: number[] = [];
   for (let r = 1; r <= ROUNDS; r++) ROUND_LIST.push(r);
@@ -1975,6 +1982,11 @@ export default function App() {
   useEffect(() => {
     if (runPhase !== "run") releaseAudio();
   }, [runPhase]);
+  // The beat plays only while a session is running, and stops with a pause.
+  useEffect(() => {
+    if (runPhase === "run" && runOn && music) startMusic(ensureCtx());
+    else stopMusic(audioCtx);
+  }, [runPhase, runOn, music]);
   const [runIdx, setRunIdx] = useState<number>(0);
   const [runLeft, setRunLeft] = useState<number>(0);
   const [runCount, setRunCount] = useState<number>(0);
@@ -2317,6 +2329,7 @@ export default function App() {
 
   function runStart() {
     unlockAudio();
+    rewindMusic();
     setConfirmFinish(false);
     setRunIdx(0);
     setRunLeft(script[0].secs);
@@ -4211,6 +4224,15 @@ export default function App() {
               </div>
               <button onClick={toggleVoice} style={{ ...SMALL_BTN, border: "none", cursor: "pointer", background: voice ? "#22D3EE" : theme.border.subtle, color: voice ? "#04121A" : theme.text.primary }}>
                 {voice ? "On" : "Off"}
+              </button>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: theme.fill.secondary, borderRadius: 14, padding: "6px 10px 6px 14px" }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: theme.text.primary }}>Music</div>
+                <div style={{ fontSize: 12, lineHeight: "16px", color: theme.text.secondary, marginTop: 2 }}>Plays a gym beat during a session.</div>
+              </div>
+              <button onClick={toggleMusic} style={{ ...SMALL_BTN, border: "none", cursor: "pointer", background: music ? "#22D3EE" : theme.border.subtle, color: music ? "#04121A" : theme.text.primary }}>
+                {music ? "On" : "Off"}
               </button>
             </div>
             <AccountRows rowStyle={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: theme.fill.secondary, borderRadius: 14, padding: "6px 10px 6px 14px" }} btnStyle={SMALL_BTN} subColor={theme.text.secondary} />
