@@ -990,6 +990,8 @@ interface RunItem {
 // With a clip, the coach's own speed sets the pace and she waits this long while the move is named.
 const CLIP_LEAD_SEC = 3;
 const CLOCK_PACE_SEC = 3;
+// The coach stops this long between sides, so she can finish saying so and the user can change over.
+const SIDE_CHANGE_SEC = 3;
 // A clip filmed slower than this per rep is played faster, up to the limit, so a set does not drag.
 const SLOWEST_REP_SEC = 4.5;
 const FASTEST_CLIP_RATE = 1.75;
@@ -1003,7 +1005,7 @@ function repPlan(coach: CoachId, name: string, amount: string, reps: number): { 
   const clipRate = Math.min(FASTEST_CLIP_RATE, Math.max(1, filmedPace / SLOWEST_REP_SEC));
   const clipPace = filmedPace / clipRate;
   // One spare rep of time, so the clock never ends the move before the coach finishes her last rep.
-  return { secs: Math.ceil(CLIP_LEAD_SEC + (reps + 1) * clipPace), paceSec: clipPace, leadSec: CLIP_LEAD_SEC, clipRate, sides, eachWay };
+  return { secs: Math.ceil(CLIP_LEAD_SEC + (reps + 1) * clipPace + (sides > 1 ? SIDE_CHANGE_SEC : 0)), paceSec: clipPace, leadSec: CLIP_LEAD_SEC, clipRate, sides, eachWay };
 }
 
 // Reads "15 reps", "10 each way", "30 sec each leg" into a rep target or a number of seconds. "Each side/way/leg" counts both sides.
@@ -2048,6 +2050,8 @@ export default function App() {
   const [runIdx, setRunIdx] = useState<number>(0);
   const [runLeft, setRunLeft] = useState<number>(0);
   const [runCount, setRunCount] = useState<number>(0);
+  // True while the coach's clip waits between the two sides of a move.
+  const [sideChange, setSideChange] = useState<boolean>(false);
   const [coolOn, setCoolOn] = useState<boolean>(false);
   const [coolLeft, setCoolLeft] = useState<number>(0);
 
@@ -2169,6 +2173,10 @@ export default function App() {
   useEffect(() => {
     if (!runOn || !curItem || curItem.reps <= 0 || repCount <= 0) return;
     sayRep(curItem, repCount, paceSec);
+    if (clipPaced && (curItem.sides || 1) > 1 && repCount * 2 === curItem.reps) {
+      setSideChange(true);
+      setTimeout(() => setSideChange(false), SIDE_CHANGE_SEC * 1000);
+    }
     if (repCount >= curItem.reps) {
       // The last rep is done ahead of the clock: finish the move now instead of waiting for the timer.
       if (runLeft > 0) advance();
@@ -3210,7 +3218,7 @@ export default function App() {
           </div>
           {curItem.kind === "move" && coachDemo(coach, curItem.name) ? (
             <div className="kb-run-work-demo">
-              <SessionDemo key={runIdx} name={curItem.name} muscleSrc={thumbOf(curItem.name)} coach={coach} strip playing={runOn} leadSec={curItem.leadSec} rate={curItem.clipRate} onRep={curItem.reps > 0 ? onCoachRep : undefined} />
+              <SessionDemo key={runIdx} name={curItem.name} muscleSrc={thumbOf(curItem.name)} coach={coach} strip playing={runOn && !sideChange} leadSec={curItem.leadSec} rate={curItem.clipRate} onRep={curItem.reps > 0 ? onCoachRep : undefined} />
             </div>
           ) : null}
           {curItem.kind === "move" && curItem.reps > 0 ? (
