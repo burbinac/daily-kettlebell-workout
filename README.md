@@ -2,7 +2,8 @@
 
 A three-day kettlebell workout app (Day 1/2/3 plans, swipeable step bubbles, guided full session with
 coach voice and beeps, exercise Library with pictures, progress streak). It is a single static page:
-`index.html` + `app.js`. Voice clips are in `voice-clips.js`, loaded after the app is on screen, and
+`index.html` + `app.js`. Each coach's session voice is in its own file (`voice-clips-female.js`,
+`voice-clips.js` for the male coach), loaded after the app is on screen for the selected coach, and
 exercise pictures are static files in `muscles/` (source in `src/muscles/`, copied by the build).
 Coach portraits and the two-hand swing videos are static files in `coaches/` (source in
 `src/coaches/`, copied by the build). To add a later clip, drop in `female-<slug>.mp4` and

@@ -4,6 +4,7 @@ import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, 
 import { loadCoach, saveCoach, coachDemo } from "./coach";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
+import { loadVoiceClips } from "./voice-loader";
 import { AMRAP_WEEK, DAY_1, addAmrapLog, loadAmrapLogs, saveAmrapLogs } from "./amrap";
 import type { AmrapLog } from "./amrap";
 import { AmrapScreen } from "./amrap-ui";
@@ -611,16 +612,19 @@ const LIBRARY: LibItem[] = [
 //   white  #F3F6FA  move names and main text; greys for minutes, cues and inactive tabs
 //   The rep tick is a soft low tock: 660 Hz and 520 Hz alternating.
 
-// Recorded coach voice, keyed by the lowercased phrase. The clips arrive in voice-clips.js after the app is on screen.
-// Phrases with no clip, or spoken before the clips arrive, fall back to the phone's own voice.
+// Recorded session voice, keyed by the lowercased phrase. Each coach has their own recordings, fetched by
+// voice-loader.ts after the app is on screen. Phrases with no clip, or spoken before the clips arrive,
+// fall back to the phone's own voice.
 function voiceClips(): Record<string, string> {
-  return (window as unknown as { __kbVoiceClips?: Record<string, string> }).__kbVoiceClips || {};
+  const loaded = window as unknown as { __kbVoiceClips?: Record<string, string>; __kbVoiceClipsFemale?: Record<string, string> };
+  return (voiceCoach === "female" ? loaded.__kbVoiceClipsFemale : loaded.__kbVoiceClips) || {};
 }
 
 let audioCtx: AudioContext | null = null;
 // Set by App on every render from the sound settings.
 let muted = false;
 let voiceOff = false;
+let voiceCoach: CoachId = "female";
 let speakTimer: ReturnType<typeof setTimeout> | null = null;
 let cueTimer: ReturnType<typeof setTimeout> | null = null;
 let voiceEl: HTMLAudioElement | null = null;
@@ -1825,6 +1829,10 @@ export default function App() {
   const [track, setTrack] = useState<Track>(() => loadTrack());
   const [bellKg, setBellKg] = useState<number>(() => loadBell());
   const [coach, setCoach] = useState<CoachId>(() => loadCoach());
+  // The session voice follows the selected coach.
+  useEffect(() => {
+    loadVoiceClips(coach);
+  }, [coach]);
   // Re-renders once coaches/timing.json arrives, so newly delivered clips show up.
   useCoachTiming();
   const [jumpGlossary, setJumpGlossary] = useState<boolean>(false);
@@ -1894,6 +1902,7 @@ export default function App() {
   }, [tab, jumpGlossary]);
   muted = mute;
   voiceOff = !voice;
+  voiceCoach = coach;
   const baseW = (track === "form" ? FORM_FIRST : WORKOUTS)[day] as Workout;
   const cfgKey = track === "form" ? "form-" + day : day;
   const dc: DayCfg = cfg[cfgKey] || {};
