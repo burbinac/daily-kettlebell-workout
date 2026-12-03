@@ -83,12 +83,10 @@
     .kb-brand > svg { width: 92px; height: 92px; }
     .kb-brand-name { font-size: 11px !important; letter-spacing: 0.34em !important; }
     .kb-streak { font-size: 14px !important; gap: 8px !important; flex-direction: column; }
-    .kb-gear { display: none !important; }
 
     /* Settings sits on the right as a card. The sidebar stays above it, so Plan and the other sections stay clickable. */
     .kb-side { z-index: 46 !important; }
     .kb-menu { left: auto !important; right: 28px !important; top: 16px !important; width: min(400px, 34vw); max-height: calc(100vh - 32px); overflow: auto; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08) !important; padding: 14px 16px 16px !important; z-index: 30; }
-    .kb-menu-grid { display: none !important; }
     .kb-menu-scroll { max-height: calc(100vh - 110px) !important; }
 
     /* Type scale for large screens. */
@@ -188,32 +186,15 @@
     .kb-lib-detail > :last-child { grid-column: 2; grid-row: 1 / span 3; }
     .kb-lib-detail img { max-height: 520px !important; object-fit: contain !important; height: auto !important; }
 
-    /* Videos: each video is its own tile, two across. */
-    .kb-vids { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
-    .kb-vids > a { background: #222B36; border-radius: 20px; padding: 26px 28px !important; border: none !important; box-shadow: 0 10px 24px rgba(0,0,0,0.5); min-height: 96px; box-sizing: border-box; }
-    .kb-vids > a:hover { box-shadow: 0 0 0 1px rgba(34,211,238,0.4), 0 10px 24px rgba(0,0,0,0.5); }
-    .kb-vids > a > div:first-child > div:first-child { font-size: 19px !important; font-weight: 600 !important; }
-
-    /* Plan: week on the left, swaps and starting advice on the right. */
-    .kb-plan > .kb-plan-week { grid-column: 1; grid-row: 2 / span 2; }
-    .kb-plan > .kb-plan-week ~ div { grid-column: 2; }
-
     /* Progress: lists and chart in two columns. */
     .kb-prog > :not(:first-child):not(:last-child) { grid-column: auto; }
     .kb-prog > .kb-prog-chart { grid-column: 2; grid-row: 2 / span 2; }
 
-    /* Pictures: add-photo card beside the intro, gallery four across. */
-    .kb-photos > div:nth-child(2) { grid-column: 1; }
+    /* Pictures: gallery four across. */
     .kb-photo-seg { max-width: 360px; }
     .kb-photo-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important; gap: 20px !important; }
     #root .kb-photo-grid img[alt^="Progress photo"], #root .kb-photo-compare img[alt^="Progress photo"] { max-width: 100%; }
 
-    /* Timer: big ring on the left, settings and controls on the right. */
-    .kb-timer-card { padding: 40px !important; }
-    .kb-timer-screen .kb-timer { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 48px; row-gap: 32px !important; }
-    .kb-timer-screen .kb-timer > :first-child { grid-row: 1 / span 2; max-width: 400px !important; }
-    .kb-timer-screen .kb-timer > :nth-child(2) { align-self: end; }
-    .kb-timer-screen .kb-timer > :nth-child(3) { align-self: start; }
   }
   /* ===== Phone and tablet: compact header, bottom pill navigation, Start bar sits above it. ===== */
   .kb-pillnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 46; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(22, 28, 36, 0.96); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 26px rgba(0,0,0,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -230,7 +211,6 @@
     .kb-brand > svg { width: 42px; height: 42px; }
     .kb-brand > div[style*="width: 40px"] { display: none !important; }
     .kb-brand-name { font-size: 12px !important; letter-spacing: 0.3em !important; }
-    .kb-brand .kb-gear { top: 1px !important; }
     .kb-streak { flex-basis: 100%; justify-content: flex-start !important; font-size: 14px !important; margin-top: 0 !important; }
     .kb-wk-target { font-size: 28px !important; line-height: 34px !important; }
   }
@@ -258,18 +238,6 @@
     .kb-pose-b { display: none; }
     .kb-pose-a { animation: none; clip-path: none; transform: translateX(-50%); opacity: 1; }
     .kb-fig-body { animation: none; }
-  }
-
-  /* 7-day plan, desktop: coach on the left, plan and Start on the right; in a session, clock left and move right. */
-  @media (min-width: 1100px) {
-    .kb-amrap { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 24px !important; align-items: start; }
-    .kb-amrap > .kb-amrap-title { grid-column: 1 / -1; }
-    .kb-amrap-plan { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kb-amrap-run { max-width: 1180px !important; display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px !important; align-items: start; }
-    .kb-amrap-run > .kb-amrap-top { grid-column: 1 / -1; }
-    .kb-amrap-run > .kb-amrap-clock, .kb-amrap-run > .kb-amrap-note { grid-column: 1; }
-    .kb-amrap-run > .kb-amrap-move { grid-column: 2; grid-row: 2 / span 2; }
-    .kb-amrap-run:not(:has(> .kb-amrap-clock)) > .kb-amrap-move { grid-column: 1 / -1; grid-row: auto; max-width: 720px; justify-self: center; width: 100%; box-sizing: border-box; }
   }
 
   /* AI coach portraits, swing demo, and intro. The frame reserves its box before the video loads. */

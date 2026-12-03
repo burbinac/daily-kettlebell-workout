@@ -1,19 +1,16 @@
 import { useGrokTheme, useState, useEffect, CSSProperties, ChangeEvent } from "grok/canvas";
 import { AccountRows } from "./auth";
-import { FormCues, FormDemo, FORM_FIRST, FORM_LOOK_SEC, FORM_TARGET, FORM_WEEK, GlossaryList, ProgressionCard, TrackToggle, canonicalMoveName, cueSpeech, loadBell, loadTrack, progressionStatus, saveBell, saveTrack } from "./beginner";
+import { FormCues, FormDemo, FORM_LOOK_SEC, GlossaryList, ProgressionCard, canonicalMoveName, cueSpeech, formCueFor, loadBell, progressionStatus, saveBell } from "./beginner";
 import { loadCoach, saveCoach, coachDemo, repPaceSec } from "./coach";
 import { repLine, repNumber, roundPraise, roundPush } from "./rep-talk";
 import { duckMusic, loadMusic, rewindMusic, saveMusic, shareSoundWithOtherApps, startMusic, stopMusic } from "./music";
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachIntro, CoachPicker, SessionDemo, useCoachTiming } from "./coach-ui";
 import { loadVoiceClips } from "./voice-loader";
-import { AMRAP_WEEK, DAY_1, addAmrapLog, loadAmrapLogs, saveAmrapLogs } from "./amrap";
-import type { AmrapLog } from "./amrap";
-import { AmrapScreen } from "./amrap-ui";
-import type { ProgSession, Track } from "./beginner";
+import { PLAN_DAYS, PLAN_REST_SEC, PLAN_ROUNDS, planDay, planDayFor } from "./plan";
+import type { ProgSession } from "./beginner";
 
-type DayKey = "A" | "B" | "C";
-type Tab = "workout" | "timer" | "videos" | "library" | "progress" | "photos" | "plan";
+type Tab = "workout" | "library" | "progress";
 
 interface Photo {
   id: string;
@@ -30,87 +27,16 @@ interface Move {
 
 interface StepDef {
   name: string;
-  kind: "mob" | "act" | "move" | "practice" | "stretch" | "stretch1" | "stretch2";
+  kind: "mob" | "act" | "move" | "stretch";
   k: number;
 }
 
 interface Workout {
-  title: string;
-  focus: string;
-  minutes: number;
   mainTitle: string;
   rounds: number;
-  workSec: number;
   restSec: number;
   moves: Move[];
-  finisherTitle: string;
-  finisher: string;
-  finalMove?: Move;
-  finalSec?: number;
-  coolMove?: string[];
-  coolSec?: number;
 }
-
-// Day names show the muscle target (swing, deadlift and goblet squat pictures updated; day tabs: Day N with category subtitle; no gap when header hides; flat menu bar; smooth hide; tighter spacing; swipe steps; unified buttons; fixed step height; main set card; round circles; auto-run; finishers folded in; wrapped rows; settings sheet; voice; no back/next; full session; big move display; auto reps; rep pace; rep tick; big day category; day title; title above tabs; white title; stall fix; speech cancel; palette; violet card; tabs on top; menu tucks under header; gear menu sheet; sound unlock and test; keep dark colors; sound engine; soft tock; natural voice; voice clips; fullscreen session; pinned menu; library thumbs; top menu bar; settings tile; short streak; voice status; audio fallback; audio errors; clips via sound engine; slower voice; slowest voice; ux fixes; big move pictures; sharp pictures; library images; matched picture colors; no step labels, bars only; finish day asks first; icon menu; eight steps; swaps; library card)
-const TARGET: Record<DayKey, string> = { A: "Glutes & legs", B: "Shoulders & core", C: "Full body" };
-
-const WORKOUTS: Record<DayKey, Workout> = {
-  A: {
-    title: "Hinge and legs",
-    focus: "Hips, glutes, legs",
-    minutes: 24,
-    mainTitle: "4 rounds, rest 45 seconds between rounds",
-    rounds: 4,
-    workSec: 30,
-    restSec: 45,
-    moves: [
-      { name: "Two-hand swing", amount: "15 reps", cue: "Hike the bell back, snap your hips, let it float to chest height." },
-      { name: "Goblet squat", amount: "10 reps", cue: "Bell at your chest, elbows tucked, sit between your knees." },
-      { name: "Suitcase carry", amount: "30 sec each side", cue: "Walk tall with the bell at your side and do not lean." },
-    ],
-    finisherTitle: "",
-    finisher: "",
-    coolMove: ["Swing practice", "10 swings every minute, 5 min"],
-    coolSec: 300,
-  },
-  B: {
-    title: "Push and core",
-    focus: "Shoulders, back, core",
-    minutes: 24,
-    mainTitle: "4 rounds, rest 45 seconds between rounds, then goblet squat practice",
-    rounds: 5,
-    workSec: 30,
-    restSec: 45,
-    moves: [
-      { name: "Overhead press", amount: "6 reps each side", cue: "Squeeze your glutes and press close to your ear." },
-      { name: "Deadlift to row", amount: "8 reps each side", cue: "Flat back, pull your elbow toward your hip." },
-      { name: "Plank pull-through", amount: "5 reps each side", cue: "Wide feet, keep your hips level as you drag the bell across." },
-    ],
-    finisherTitle: "",
-    finisher: "",
-    finalMove: { name: "Goblet squat practice", amount: "8 squats every minute, 5 min", cue: "At the start of every minute do 8 goblet squats, rest the remainder, and repeat for 5 minutes." },
-    finalSec: 300,
-  },
-  C: {
-    title: "Full-body circuit",
-    focus: "Heart rate, whole body",
-    minutes: 23,
-    mainTitle: "4 rounds, 30 seconds per move, rest 30 seconds between rounds, then easy swings",
-    rounds: 5,
-    workSec: 30,
-    restSec: 30,
-    moves: [
-      { name: "Two-hand swing", amount: "30 sec", cue: "Hips do the work. Arms just guide the bell." },
-      { name: "Goblet squat", amount: "30 sec", cue: "Keep your chest up and push through your heels." },
-      { name: "Kettlebell deadlift", amount: "30 sec", cue: "Hinge back, bell between your feet, stand up tall." },
-      { name: "Suitcase carry", amount: "30 sec", cue: "Brace your core. Switch sides each round." },
-    ],
-    finisherTitle: "",
-    finisher: "",
-    finalMove: { name: "Easy swings", amount: "10 swings, rest 20 sec, 5 min", cue: "Smooth form. Do 10 swings, rest 20 seconds, and repeat for 5 minutes." },
-    finalSec: 300,
-  },
-};
 
 const WARMUP: string[][] = [
   ["Hip bridges", "10 reps"],
@@ -124,24 +50,6 @@ const COOLDOWN: string[][] = [
   ["Hamstring stretch", "30 sec each leg"],
   ["Hip flexor stretch", "30 sec each side"],
   ["Chest and shoulder stretch", "30 sec"],
-];
-
-const VIDEOS: string[][] = [
-  ["Goblet squat for beginners", "Start here", "https://www.youtube.com/watch?v=bOSuODsyd6g"],
-  ["Kettlebell swing basics", "Hinge, pendulum, first swings", "https://www.youtube.com/watch?v=yHxcTn1UeAc"],
-  ["StrongFirst swing drill", "Hike pass and standing tall", "https://www.youtube.com/watch?v=jRhW6kOYNF8"],
-  ["Swing tutorial for beginners", "Why you wait for the bell", "https://www.youtube.com/watch?v=6ggi1bqBGeg"],
-  ["10 minute swings and squats", "A guided practice session", "https://www.youtube.com/watch?v=VLwajhRb4lQ"],
-];
-
-const WEEK: string[][] = [
-  ["Mon", "Glutes & legs"],
-  ["Tue", "Shoulders & core"],
-  ["Wed", "Full body"],
-  ["Thu", "Glutes & legs"],
-  ["Fri", "Shoulders & core"],
-  ["Sat", "Full body"],
-  ["Sun", "Rest · Easy walk and stretching"],
 ];
 
 interface LogEntry {
@@ -186,7 +94,8 @@ function saveLog(list: LogEntry[]): boolean {
 // Per-day main-set results (weights, rounds, notes). Synced via kb_progress.
 interface SessionLog {
   date: string;
-  day: DayKey;
+  // Plan day id as text ("1"-"7"). Logs from the old three-day routine keep "A", "B" or "C".
+  day: string;
   minutes: number;
   target: number;
   rounds: number;
@@ -217,7 +126,7 @@ function loadSessionLogs(): SessionLog[] {
       }
       out.push({
         date: p.date,
-        day: p.day as DayKey,
+        day: p.day,
         minutes: typeof p.minutes === "number" ? p.minutes : 0,
         target: p.target,
         rounds: p.rounds,
@@ -1059,9 +968,7 @@ function sayMove(m: Move): string {
 
 interface DayCfg {
   rounds?: number;
-  workSec?: number;
   restSec?: number;
-  practiceMin?: number;
 }
 
 const CFG_KEY = "kettlebell-settings-v1";
@@ -1431,14 +1338,6 @@ function NavIcon(props: { id: string; size?: number }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   let inner = null;
   if (props.id === "workout") inner = <path d="M13 2L4 14h7l-1 8 9-12h-7z" {...common} />;
-  if (props.id === "timer")
-    inner = (
-      <g {...common}>
-        <circle cx="12" cy="13" r="8" />
-        <path d="M12 9v4l2.5 2.5" />
-        <path d="M9 2h6" />
-      </g>
-    );
   if (props.id === "progress")
     inner = (
       <g {...common}>
@@ -1446,41 +1345,13 @@ function NavIcon(props: { id: string; size?: number }) {
         <path d="M15 7h6v6" />
       </g>
     );
-  if (props.id === "photos")
+  if (props.id === "settings")
     inner = (
       <g {...common}>
-        <rect x="3" y="5" width="18" height="14" rx="3" />
-        <circle cx="9" cy="11" r="2" />
-        <path d="M21 16l-5-5-8 8" />
-      </g>
-    );
-  if (props.id === "videos")
-    inner = (
-      <g {...common}>
-        <rect x="3" y="5" width="18" height="14" rx="3" />
-        <path d="M10 9.5v5l4.5-2.5z" />
-      </g>
-    );
-  if (props.id === "library")
-    inner = (
-      <g {...common}>
-        <path d="M5 4h13v16H7a2 2 0 01-2-2z" />
-        <path d="M9 8h5" />
-      </g>
-    );
-  if (props.id === "plan")
-    inner = (
-      <g {...common}>
-        <rect x="3" y="5" width="18" height="16" rx="3" />
-        <path d="M3 10h18M8 3v4M16 3v4" />
-      </g>
-    );
-  if (props.id === "more")
-    inner = (
-      <g fill="currentColor">
-        <circle cx="5" cy="12" r="1.8" />
-        <circle cx="12" cy="12" r="1.8" />
-        <circle cx="19" cy="12" r="1.8" />
+        <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+        <circle cx="16" cy="6" r="2" />
+        <circle cx="10" cy="12" r="2" />
+        <circle cx="18" cy="18" r="2" />
       </g>
     );
   return (
@@ -1633,15 +1504,6 @@ function usePalette() {
   };
 }
 
-function todayKey(): DayKey {
-  const now = new Date();
-  const localDays = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
-  const keys: DayKey[] = ["A", "B", "C"];
-  return keys[localDays % 3];
-}
-
-type Phase = "idle" | "work" | "rest" | "done";
-
 function roundBtn(bg: string, color: string): CSSProperties {
   return {
     width: 40,
@@ -1676,206 +1538,10 @@ function pillBtn(bg: string, color: string): CSSProperties {
   };
 }
 
-function Ring(props: { progress: number; clock: string; label: string; size?: number }) {
-  const theme = usePalette();
-  const r = 92;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - Math.max(0, Math.min(1, props.progress)));
-  return (
-    <div style={{ position: "relative", width: "100%", maxWidth: props.size ? props.size : 280, aspectRatio: "1 / 1", margin: "0 auto" }}>
-      <svg width="100%" viewBox="0 0 220 220" style={{ display: "block" }}>
-        <circle cx="110" cy="110" r={r} fill="none" stroke={theme.border.subtle} strokeWidth="10" />
-        <circle
-          cx="110"
-          cy="110"
-          r={r}
-          fill="none"
-          stroke={theme.dataviz.categorical[0]}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-          transform="rotate(-90 110 110)"
-        />
-      </svg>
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 4,
-        }}
-      >
-        <div style={{ fontSize: props.size ? 36 : 56, fontWeight: theme.weight.semibold, color: theme.text.primary, letterSpacing: "-0.02em" }}>
-          {props.clock}
-        </div>
-        <div style={{ fontSize: 15, color: theme.text.secondary }}>{props.label}</div>
-      </div>
-    </div>
-  );
-}
-
-interface TimerApi {
-  workSec: number;
-  restSec: number;
-  rounds: number;
-  setWorkSec: (n: number) => void;
-  setRestSec: (n: number) => void;
-  setRounds: (n: number) => void;
-  running: boolean;
-  setRunning: (b: boolean) => void;
-  active: boolean;
-  clock: string;
-  label: string;
-  progress: number;
-  start: () => void;
-  reset: () => void;
-  sessionSec: number;
-  resetSession: () => void;
-  bumpSession: () => void;
-  finished: boolean;
-}
-
-// One timer for the whole page. It lives in App, so it keeps running when you change tabs.
-function useTimer(): TimerApi {
-  const [workSec, setWorkSec] = useState<number>(30);
-  const [restSec, setRestSec] = useState<number>(30);
-  const [rounds, setRounds] = useState<number>(4);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [left, setLeft] = useState<number>(0);
-  const [total, setTotal] = useState<number>(1);
-  const [round, setRound] = useState<number>(1);
-  const [running, setRunning] = useState<boolean>(false);
+// Total workout time for the session in progress, in seconds. Saved to the day when the session ends.
+function useSessionClock(): { sessionSec: number; bump: () => void; reset: () => void } {
   const [sessionSec, setSessionSec] = useState<number>(0);
-
-  // Total session time: counts every second the timer is running, through work, rest and rounds.
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setSessionSec((s: number) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setLeft((l: number) => l - 1), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  useEffect(() => {
-    if (!running || left > 0) return;
-    if (phase === "work") {
-      if (round >= rounds) {
-        setPhase("done");
-        setRunning(false);
-        setLeft(0);
-      } else if (restSec > 0) {
-        setPhase("rest");
-        setLeft(restSec);
-        setTotal(restSec);
-      } else {
-        setRound(round + 1);
-        setLeft(workSec);
-        setTotal(workSec);
-      }
-    } else if (phase === "rest") {
-      setRound(round + 1);
-      setPhase("work");
-      setLeft(workSec);
-      setTotal(workSec);
-    }
-  }, [left, running, phase, round, rounds, restSec, workSec]);
-
-  function start() {
-    setRound(1);
-    setPhase("work");
-    setLeft(workSec);
-    setTotal(workSec);
-    setRunning(true);
-  }
-
-  function reset() {
-    setRunning(false);
-    setPhase("idle");
-    setLeft(0);
-    setRound(1);
-  }
-
-  const active = phase === "work" || phase === "rest";
-  const shown = phase === "idle" ? workSec : left;
-  const mm = Math.floor(shown / 60);
-  const ss = shown % 60;
-  const clock = String(mm) + ":" + (ss < 10 ? "0" : "") + String(ss);
-  const label =
-    phase === "idle"
-      ? "Ready"
-      : phase === "done"
-        ? "Well done"
-        : (phase === "work" ? "Work" : "Rest") + " · " + String(round) + " of " + String(rounds);
-  const progress = phase === "idle" ? 1 : phase === "done" ? 0 : left / total;
-
-  return { workSec, restSec, rounds, setWorkSec, setRestSec, setRounds, running, setRunning, active, clock, label, progress, start, reset, sessionSec, resetSession: () => setSessionSec(0), bumpSession: () => setSessionSec((s: number) => s + 1), finished: phase === "done" };
-}
-
-function Timer(props: { t: TimerApi; compact?: boolean }) {
-  const compact = !!props.compact;
-  const theme = usePalette();
-  const { workSec, restSec, rounds, setWorkSec, setRestSec, setRounds, running, setRunning, active, clock, label, progress, start, reset } = props.t;
-  const btnSize: CSSProperties = compact ? MEDIUM_BTN : {};
-
-  const stepper = (name: string, value: number, set: (n: number) => void, min: number, max: number, step: number) => (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, flex: "1 1 100px" }}>
-      <div style={{ fontSize: 13, color: theme.text.secondary }}>{name}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <button
-          onClick={() => set(Math.max(min, value - step))}
-          disabled={active}
-          style={{ ...roundBtn(theme.fill.secondary, theme.text.primary), opacity: active ? 0.4 : 1 }}
-        >
-          −
-        </button>
-        <div style={{ minWidth: 30, textAlign: "center", fontSize: 22, fontWeight: theme.weight.semibold, color: theme.text.primary }}>
-          {value}
-        </div>
-        <button
-          onClick={() => set(Math.min(max, value + step))}
-          disabled={active}
-          style={{ ...roundBtn(theme.fill.secondary, theme.text.primary), opacity: active ? 0.4 : 1 }}
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="kb-timer" style={{ display: "flex", flexDirection: "column", gap: compact ? 14 : 32 }}>
-      <Ring progress={progress} clock={clock} label={label} size={compact ? 150 : undefined} />
-      {(
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "center" }}>
-        {stepper("Work sec", workSec, setWorkSec, 10, 90, 5)}
-        {stepper("Rest sec", restSec, setRestSec, 0, 90, 5)}
-        {stepper("Rounds", rounds, setRounds, 1, 12, 1)}
-      </div>
-      )}
-      <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-        {active ? (
-          <button onClick={() => setRunning(!running)} style={{ ...pillBtn(theme.fill.primary, theme.text.onPrimary), ...btnSize }}>
-            {running ? "Pause" : "Resume"}
-          </button>
-        ) : (
-          <button onClick={start} style={{ ...pillBtn(theme.fill.primary, theme.text.onPrimary), ...btnSize }}>
-            Start
-          </button>
-        )}
-        <button onClick={reset} style={{ ...pillBtn(theme.fill.secondary, theme.text.primary), ...btnSize }}>
-          Reset
-        </button>
-      </div>
-    </div>
-  );
+  return { sessionSec, bump: () => setSessionSec((s: number) => s + 1), reset: () => setSessionSec(0) };
 }
 
 // App logo, drawn in code: a dark kettlebell on deep blue, with a soft blue glow and a faint glowing floor.
@@ -1916,8 +1582,7 @@ export default function App() {
   paletteMode = "dark";
   const theme = usePalette();
   const [tab, setTab] = useState<Tab>("workout");
-  const [day, setDay] = useState<DayKey>(todayKey());
-  const [track, setTrack] = useState<Track>(() => loadTrack());
+  const [day, setDay] = useState<number>(() => planDayFor(new Date()).id);
   const [bellKg, setBellKg] = useState<number>(() => loadBell());
   const [coach, setCoach] = useState<CoachId>(() => loadCoach());
   // The session voice follows the selected coach.
@@ -1926,7 +1591,6 @@ export default function App() {
   }, [coach]);
   // Re-renders once coaches/timing.json arrives, so newly delivered clips show up.
   useCoachTiming();
-  const [jumpGlossary, setJumpGlossary] = useState<boolean>(false);
   const [stage, setStage] = useState<number>(0);
   const [swipeStart, setSwipeStart] = useState<{ x: number; y: number } | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -1939,8 +1603,6 @@ export default function App() {
   const [mute, setMute] = useState<boolean>(() => loadMute());
   const [music, setMusic] = useState<boolean>(() => loadMusic());
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  const [settingsMore, setSettingsMore] = useState<boolean>(false);
-  const [menuPinned, setMenuPinned] = useState<boolean>(false);
   const [confirmFinish, setConfirmFinish] = useState<boolean>(false);
   const [swaps, setSwaps] = useState<Record<string, string[]>>(() => loadSwaps());
   const [swapOpen, setSwapOpen] = useState<string>("");
@@ -1970,7 +1632,6 @@ export default function App() {
     };
   }, []);
   const [sessionLogs, setSessionLogs] = useState<SessionLog[]>(() => loadSessionLogs());
-  const [amrapLogs, setAmrapLogs] = useState<AmrapLog[]>(() => loadAmrapLogs());
   const [guideSheet, setGuideSheet] = useState<null | "weights" | "rounds">(null);
   const [sheetUnit, setSheetUnit] = useState<"kg" | "lb">(() => loadUnit());
   const [sheetWeights, setSheetWeights] = useState<Record<string, number>>({});
@@ -1986,37 +1647,31 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoom]);
-  useEffect(() => {
-    if (tab !== "plan" || !jumpGlossary) return;
-    setJumpGlossary(false);
-    const el = document.getElementById("kb-glossary");
-    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [tab, jumpGlossary]);
   muted = mute;
   voiceOff = !voice;
   ownMusic = !music;
   voiceCoach = coach;
-  const baseW = (track === "form" ? FORM_FIRST : WORKOUTS)[day] as Workout;
-  const cfgKey = track === "form" ? "form-" + day : day;
+  const today = planDay(day);
+  const cfgKey = "plan-" + String(day);
   const dc: DayCfg = cfg[cfgKey] || {};
-  const extra = baseW.finalMove ? 1 : 0;
-  const mainRounds: number = dc.rounds !== undefined ? dc.rounds : baseW.rounds - extra;
-  const hasPractice: boolean = !!baseW.finalMove || !!baseW.coolMove;
-  const basePracticeSec: number = baseW.finalSec || baseW.coolSec || 300;
-  const practiceSec: number = dc.practiceMin !== undefined ? dc.practiceMin * 60 : basePracticeSec;
+  const mainRounds: number = dc.rounds !== undefined ? dc.rounds : PLAN_ROUNDS;
+  const restSec: number = dc.restSec !== undefined ? dc.restSec : PLAN_REST_SEC;
   const applySwap = (m: Move): Move => {
     const sw = swaps[m.name];
     return sw ? { name: sw[0], amount: m.amount, cue: "Swapped in for " + m.name + ". " + sw[1], orig: m.name } : m;
   };
+  const planMoves: Move[] = today.moves.map((m) => {
+    const cue = formCueFor(m.name);
+    return { name: m.name, amount: m.amount, cue: cue ? cue.do : "" };
+  });
   const w: Workout = {
-    ...baseW,
-    moves: baseW.moves.map(applySwap),
-    rounds: mainRounds + extra,
-    workSec: dc.workSec !== undefined ? dc.workSec : baseW.workSec,
-    restSec: dc.restSec !== undefined ? dc.restSec : baseW.restSec,
-    finalSec: baseW.finalMove ? practiceSec : baseW.finalSec,
-    coolSec: baseW.coolMove ? practiceSec : baseW.coolSec,
+    mainTitle: String(mainRounds) + (mainRounds === 1 ? " round" : " rounds") + ", rest " + String(restSec) + " seconds between rounds",
+    rounds: mainRounds,
+    restSec: restSec,
+    moves: planMoves.map(applySwap),
   };
+  // The same move can appear twice in a day (goblet squat), but it gets one weight.
+  const moveNames: string[] = w.moves.map((m: Move) => m.name).filter((n: string, i: number, all: string[]) => all.indexOf(n) === i);
   function setSwap(orig: string, sub: string[] | null) {
     const next: Record<string, string[]> = { ...swaps };
     if (sub) next[orig] = sub;
@@ -2067,7 +1722,7 @@ export default function App() {
   const [chartMove, setChartMove] = useState<string>("");
   const [curRound, setCurRound] = useState<number>(1);
   const [setsDone, setSetsDone] = useState<Record<string, boolean>>({});
-  const timer = useTimer();
+  const timer = useSessionClock();
   const [runOn, setRunOn] = useState<boolean>(false);
   const [runPhase, setRunPhase] = useState<"idle" | "run" | "done">("idle");
   useEffect(() => {
@@ -2087,64 +1742,27 @@ export default function App() {
   const [runCount, setRunCount] = useState<number>(0);
   // True while the coach's clip waits between the two sides of a move.
   const [sideChange, setSideChange] = useState<boolean>(false);
-  const [coolOn, setCoolOn] = useState<boolean>(false);
-  const [coolLeft, setCoolLeft] = useState<number>(0);
-
-  useEffect(() => {
-    if (!coolOn) return;
-    const id = setInterval(() => setCoolLeft((l: number) => l - 1), 1000);
-    return () => clearInterval(id);
-  }, [coolOn]);
-
-  useEffect(() => {
-    if (!coolOn || coolLeft > 0) return;
-    beep(1, true);
-    setCoolOn(false);
-    setCoolLeft(0);
-    if (!done[day + "-cool"]) toggle(day + "-cool");
-  }, [coolLeft, coolOn]);
-
-  useEffect(() => {
-    setCoolOn(false);
-    setCoolLeft(0);
-  }, [day]);
 
   useEffect(() => {
     setCurRound((c: number) => Math.min(c, ROUNDS));
   }, [ROUNDS]);
 
-  // Workout time also counts while the auto-run or the cool-down timer is going.
+  // Workout time counts while the session is running.
   useEffect(() => {
-    if (!(runOn || coolOn) || timer.running) return;
-    const id = setInterval(() => timer.bumpSession(), 1000);
+    if (!runOn) return;
+    const id = setInterval(() => timer.bump(), 1000);
     return () => clearInterval(id);
-  }, [runOn, coolOn, timer.running]);
+  }, [runOn]);
 
-  const lastIsFinal: boolean = !!w.finalMove && curRound === ROUNDS;
-  const shownMoves: Move[] = lastIsFinal && w.finalMove ? [w.finalMove] : w.moves;
-  const shownBase: number = lastIsFinal ? w.moves.length : 0;
-  const practiceMove: Move | undefined = w.finalMove ? w.finalMove : w.coolMove ? { name: w.coolMove[0], amount: w.coolMove[1], cue: "" } : undefined;
-  // Eight steps: two warm-up steps, one step per main move, the practice block, and the stretches (split in two when the day is short).
+  // Steps: two warm-up steps, one step per main move, then the stretches.
   const stepDefs: StepDef[] = [
     { name: "Mobilize", kind: "mob", k: 0 },
     { name: "Activate", kind: "act", k: 0 },
   ];
   w.moves.forEach((m: Move, k: number) => stepDefs.push({ name: m.name, kind: "move", k }));
-  if (practiceMove) stepDefs.push({ name: practiceMove.name, kind: "practice", k: 0 });
-  if (stepDefs.length >= 7) {
-    stepDefs.push({ name: "Stretch", kind: "stretch", k: 0 });
-  } else {
-    stepDefs.push({ name: "Stretch legs and hips", kind: "stretch1", k: 0 });
-    stepDefs.push({ name: "Stretch chest", kind: "stretch2", k: 0 });
-  }
+  stepDefs.push({ name: "Stretch", kind: "stretch", k: 0 });
   const stageList: string[] = stepDefs.map((d: StepDef) => d.name);
   const lastStage: number = stageList.length - 1;
-  const practiceIdx: number = Math.max(0, stepDefs.findIndex((d: StepDef) => d.kind === "practice"));
-  const stretchStage = (row: number): number => {
-    const one = stepDefs.findIndex((d: StepDef) => d.kind === "stretch");
-    if (one >= 0) return one;
-    return stepDefs.findIndex((d: StepDef) => d.kind === (row < 2 ? "stretch1" : "stretch2"));
-  };
   const clockOf = (n: number): string => (n >= 60 ? String(Math.floor(n / 60)) + ":" + (n % 60 < 10 ? "0" : "") + String(n % 60) : String(n) + "s");
 
   useEffect(() => {
@@ -2160,17 +1778,15 @@ export default function App() {
     script.push({ kind: "move", stage: wi < 2 ? 0 : 1, stageName: "Warm up", name: row[0], say: warmSay, secs: plan ? plan.secs : t.secs, reps: t.reps, round: 0, moveIdx: 0, ...(plan || {}) });
   });
   for (let r = 1; r <= ROUNDS; r++) {
-    const isFinalRound = !!w.finalMove && r === ROUNDS;
-    const roundMoves: Move[] = isFinalRound && w.finalMove ? [w.finalMove] : w.moves;
-    roundMoves.forEach((m: Move, k: number) => {
+    w.moves.forEach((m: Move, k: number) => {
       const betweenRounds = k === 0 && r > 1 && w.restSec > 0;
       const lookSec = betweenRounds ? w.restSec : FORM_LOOK_SEC;
-      const moveStage = isFinalRound ? practiceIdx : 2 + k;
+      const moveStage = 2 + k;
       if (lookSec > 0) {
         script.push({ kind: "rest", stage: moveStage, stageName: "Main set", name: "Rest", say: (betweenRounds ? recordedLead(roundPraise(r)) : "") + "Rest, " + String(lookSec) + " seconds", secs: lookSec, reps: 0, round: r, moveIdx: -1, preview: m.name });
       }
-      const t = isFinalRound ? { reps: 0, secs: 0 } : parseTarget(m.amount);
-      const isReps = !isFinalRound && t.reps > 0;
+      const t = parseTarget(m.amount);
+      const isReps = t.reps > 0;
       const moveSay = (k === 0 ? "Round " + String(r) + ". " + recordedLead(roundPush(r, ROUNDS)) : "") + sayMove(m);
       const plan = isReps ? repPlan(coach, m.name, m.amount, t.reps, moveSay) : null;
       script.push({
@@ -2180,20 +1796,18 @@ export default function App() {
         stageName: "Main set",
         name: m.name,
         say: moveSay,
-        secs: isFinalRound ? w.finalSec || w.workSec : plan ? plan.secs : w.workSec,
+        secs: plan ? plan.secs : t.secs,
         reps: isReps ? t.reps : 0,
         round: r,
         moveIdx: k,
       });
     });
   }
-  if (w.coolMove) {
-    script.push({ kind: "move", stage: practiceIdx, stageName: "Cool down", name: w.coolMove[0], say: sayMove({ name: w.coolMove[0], amount: w.coolMove[1], cue: "" }), secs: w.coolSec || 300, reps: 0, round: 0, moveIdx: 0 });
-  }
-  COOLDOWN.forEach((row: string[], ci: number) => {
+  COOLDOWN.forEach((row: string[]) => {
     const t = parseTarget(row[1]);
-    script.push({ kind: "move", stage: stretchStage(ci), stageName: "Cool down", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: t.secs > 0 ? t.secs : 30, reps: 0, round: 0, moveIdx: 0 });
+    script.push({ kind: "move", stage: lastStage, stageName: "Cool down", name: row[0], say: sayMove({ name: row[0], amount: row[1], cue: "" }), secs: t.secs > 0 ? t.secs : 30, reps: 0, round: 0, moveIdx: 0 });
   });
+  const sessionMinutes: number = Math.round(script.reduce((sum: number, it: RunItem) => sum + it.secs, 0) / 60);
   const curItem: RunItem | undefined = runPhase === "run" ? script[runIdx] : undefined;
   // The move whose coach clip is on screen right now: the clip that goes full screen when the phone turns sideways.
   const fullVideoName: string | null = !curItem ? null
@@ -2324,9 +1938,9 @@ export default function App() {
     const nextWeights: Record<string, number> = { ...weights, ...sheetWeights };
     setWeights(nextWeights);
     let nextLog: LogEntry[] = log;
-    w.moves.forEach((m: Move) => {
-      const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : bellKg;
-      const entry: LogEntry = { move: m.name, kg: kg, when: new Date().toLocaleDateString() };
+    moveNames.forEach((name: string) => {
+      const kg = sheetWeights[name] !== undefined ? sheetWeights[name] : bellKg;
+      const entry: LogEntry = { move: name, kg: kg, when: new Date().toLocaleDateString() };
       nextLog = [entry, ...nextLog];
     });
     setLog(nextLog);
@@ -2350,7 +1964,7 @@ export default function App() {
     const entry: SessionLog = {
       date: todayStr,
       day: day,
-      minutes: w.minutes,
+      minutes: sessionMinutes,
       target: mainRounds,
       rounds: sheetRounds,
       notes: sheetNotes,
@@ -2418,7 +2032,7 @@ export default function App() {
     setCurRound(1);
     setGuideSheet(null);
     setGuideResume(null);
-  }, [day, track]);
+  }, [day]);
   useEffect(() => {
     if (!guideSheet) return;
     const onKey = (e: KeyboardEvent) => {
@@ -2481,7 +2095,6 @@ export default function App() {
     setStage(0);
     setCurRound(1);
     setSettingsOpen(false);
-    setMenuPinned(false);
     try {
       const de: any = document.documentElement;
       const pr: any = de && de.requestFullscreen ? de.requestFullscreen() : null;
@@ -2544,12 +2157,8 @@ export default function App() {
     const next: Record<string, number> = { ...sessions, [todayStr]: (sessions[todayStr] || 0) + add };
     setSessions(next);
     saveSessions(next);
-    timer.resetSession();
+    timer.reset();
   }
-
-  useEffect(() => {
-    if (timer.finished) commitSession();
-  }, [timer.finished]);
 
   function markToday() {
     commitSession();
@@ -2629,9 +2238,9 @@ export default function App() {
     setSetsDone(next);
     if (wasLogged) return;
     logWeight(name);
-    const roundComplete = shownMoves.every((_m: Move, j: number) => !!next[setKeyOf(shownBase + j, curRound)]);
+    const roundComplete = w.moves.every((_m: Move, j: number) => !!next[setKeyOf(j, curRound)]);
     if (roundComplete && curRound < ROUNDS) setCurRound(curRound + 1);
-    const moveComplete = shownBase > 0 ? true : ROUND_LIST.every((r: number) => !!next[setKeyOf(idx, r)]);
+    const moveComplete = ROUND_LIST.every((r: number) => !!next[setKeyOf(idx, r)]);
     if (moveComplete && !done[day + "-" + String(idx)]) toggle(day + "-" + String(idx));
   }
 
@@ -2717,11 +2326,10 @@ export default function App() {
   function toggle(key: string) {
     const next: Record<string, boolean> = { ...done, [key]: !done[key] };
     setDone(next);
-    const finished = w.moves.every((_m: Move, idx: number) => !!next[day + "-" + String(idx)]) && (!w.finalMove || !!next[day + "-" + String(w.moves.length)]) && (!w.coolMove || !!next[day + "-cool"]);
+    const finished = w.moves.every((_m: Move, idx: number) => !!next[day + "-" + String(idx)]);
     if (finished) markToday();
   }
 
-  const dayKeys: DayKey[] = ["A", "B", "C"];
   const modes: Mode[] = ["light", "dark"];
 
   function chooseMode(m: Mode) {
@@ -2733,21 +2341,22 @@ export default function App() {
     }
   }
   const tabs: { id: Tab; label: string }[] = [
-    { id: "workout", label: "Workout" },
-    { id: "timer", label: "Timer" },
-    { id: "videos", label: "Videos" },
-    { id: "library", label: "Library" },
+    { id: "workout", label: "Today" },
     { id: "progress", label: "Progress" },
-    { id: "photos", label: "Progress Pictures" },
-    { id: "plan", label: "Plan" },
   ];
+  function openSettings() {
+    setSettingsOpen(true);
+  }
+  function closeSettings() {
+    setSettingsOpen(false);
+  }
 
   const stageBody = () => {
     const def: StepDef = stepDefs[stage] || stepDefs[0];
     const swapUi = (m: Move, key: string) => {
       const origName = m.orig || m.name;
       const lib = LIBRARY.find((L: LibItem) => L.name === origName);
-      if (!lib || shownBase > 0) return null;
+      if (!lib) return null;
       const pickerOpen = swapOpen === key;
       return (
         <div className="kb-move-swap" style={{ padding: "0 12px 12px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -2801,10 +2410,9 @@ export default function App() {
         </div>
       );
     }
-    if (def.kind === "move" || (def.kind === "practice" && !!w.finalMove)) {
-      const stepBase: number = def.kind === "practice" ? w.moves.length : 0;
-      const stepK: number = def.kind === "practice" ? 0 : def.k;
-      const stepMoves: Move[] = def.kind === "practice" && w.finalMove ? [w.finalMove] : [w.moves[def.k]];
+    if (def.kind === "move") {
+      const stepK: number = def.k;
+      const stepMoves: Move[] = [w.moves[def.k]];
       return (
         <div className="kb-step-card" style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="kb-rounds" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16, background: theme.fill.secondary, borderRadius: 18, padding: "14px 8px" }}>
@@ -2842,7 +2450,7 @@ export default function App() {
           <div style={{ padding: "0", margin: 0, overflow: "hidden", background: "transparent" }}>
             {stepMoves.map((m: Move, kk: number) => {
               const k = stepK + kk;
-              const i = stepBase + k;
+              const i = k;
               const key = day + "-" + String(i);
               const isDone = !!done[key];
               const isOpen = open[key] === true;
@@ -2895,9 +2503,7 @@ export default function App() {
                         {m.orig ? <div style={{ fontSize: 12, fontWeight: 600, color: "#22D3EE", marginTop: 2 }}>{"Swapped in for " + m.orig}</div> : null}
                       </div>
                       <div style={{ fontSize: 13, color: theme.text.secondary, flex: "1 1 auto", minWidth: 0, textAlign: "right", wordBreak: "normal", overflowWrap: "normal" }}>{(curItem && curItem.stage === stage && curItem.moveIdx === k && repTag(runIdx) !== "" ? repTag(runIdx) + " \u00b7 " : "") + m.amount}</div>
-                      {stepBase > 0 ? null : (
-                        <div style={{ fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", flex: "0 0 auto", color: setsLogged(i) === (w.finalMove ? ROUNDS - 1 : ROUNDS) ? "#22D3EE" : theme.text.secondary }}>{String(setsLogged(i)) + "/" + String(w.finalMove ? ROUNDS - 1 : ROUNDS)}</div>
-                      )}
+                      <div style={{ fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", flex: "0 0 auto", color: setsLogged(i) === ROUNDS ? "#22D3EE" : theme.text.secondary }}>{String(setsLogged(i)) + "/" + String(ROUNDS)}</div>
                       <div style={{ fontSize: 20, color: theme.text.secondary, transform: isOpen ? "rotate(90deg)" : "none", lineHeight: "20px" }}>{"\u203a"}</div>
                     </button>
                   </div>
@@ -2983,44 +2589,7 @@ export default function App() {
     return (
       <div className="kb-list-card" style={card}>
         <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", marginBottom: 8, color: theme.text.primary }}>{def.name}</div>
-        {def.kind === "practice" && w.coolMove ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 12, background: theme.fill.secondary, borderRadius: 18, padding: "12px 12px", marginBottom: 8 }}>
-            <button
-              onClick={() => toggle(day + "-cool")}
-              aria-label="Mark done"
-              style={{ width: 28, height: 28, borderRadius: 14, flex: "0 0 28px", border: "none", cursor: "pointer", fontSize: 14, fontWeight: 600, padding: 0, background: done[day + "-cool"] ? theme.fill.accent : theme.border.subtle, color: done[day + "-cool"] ? theme.text.onColor : theme.text.secondary }}
-            >
-              {done[day + "-cool"] ? "\u2713" : ""}
-            </button>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: theme.text.primary, overflowWrap: "anywhere" }}>{w.coolMove[0]}</div>
-              <div style={{ fontSize: 14, color: theme.text.secondary, overflowWrap: "anywhere" }}>{coolOn || coolLeft > 0 ? clockOf(coolLeft) : w.coolMove[1]}</div>
-            </div>
-            <button
-              onClick={() => {
-                if (coolOn) setCoolOn(false);
-                else {
-                  if (coolLeft <= 0) {
-                    setCoolLeft(w.coolSec || 300);
-                    beep(2);
-                    speak(w.coolMove ? w.coolMove[0] + ", " + w.coolMove[1].replace(/\bmin\b/g, "minutes") : "", 650);
-                  }
-                  setCoolOn(true);
-                }
-              }}
-              style={{ ...SMALL_BTN, border: "none", cursor: "pointer", background: "#22D3EE", color: "#04121A", flex: "0 0 auto" }}
-            >
-              {coolOn ? "Pause" : coolLeft > 0 ? "Resume" : "Start"}
-            </button>
-          </div>
-        ) : null}
-        {def.kind === "practice"
-          ? null
-          : COOLDOWN.map((row: string[], i: number) => ({ row, i }))
-              .filter((x: { row: string[]; i: number }) => def.kind === "stretch" || (def.kind === "stretch1" ? x.i < 2 : x.i >= 2))
-              .map((x: { row: string[]; i: number }, n: number, arr: { row: string[]; i: number }[]) =>
-                listRow(x.row[0], x.row[1], "c" + String(x.i), n === arr.length - 1, script.length - COOLDOWN.length + x.i)
-              )}
+        {COOLDOWN.map((row: string[], i: number) => listRow(row[0], row[1], "c" + String(i), i === COOLDOWN.length - 1, script.length - COOLDOWN.length + i))}
       </div>
     );
   };
@@ -3038,12 +2607,8 @@ export default function App() {
       } else if (d.kind === "move") {
         const m = w.moves[d.k];
         main.push({ name: m.name, amount: m.amount, stage: i });
-      } else if (d.kind === "practice" && practiceMove) {
-        main.push({ name: practiceMove.name, amount: practiceMove.amount, stage: i });
       } else {
-        COOLDOWN.forEach((r: string[], ci: number) => {
-          if (d.kind === "stretch" || (d.kind === "stretch1" ? ci < 2 : ci >= 2)) cool.push({ name: r[0], amount: r[1], stage: i });
-        });
+        COOLDOWN.forEach((r: string[]) => cool.push({ name: r[0], amount: r[1], stage: i }));
       }
     });
     const icon = (id: string) => (
@@ -3133,62 +2698,24 @@ export default function App() {
     );
   };
 
-  const amrapScreen = () => (
-    <AmrapScreen
-      day={DAY_1}
-      coach={coach}
-      header={
-        <div style={{ display: "contents" }}>
-          <div className="kb-coach-card">
-            <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
-            <CoachIntro coach={coach} />
-          </div>
-          <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
-        </div>
-      }
-      warmup={WARMUP}
-      cooldown={COOLDOWN}
-      logs={amrapLogs}
-      muscleSrc={thumbOf}
-      palette={{ base: theme.bg.base, subtle: theme.bg.subtle, fill: theme.fill.secondary, text: theme.text.primary, sub: theme.text.secondary, shadow: theme.shadow.card }}
-      sound={{ speak, beep, tick, unlock: unlockAudio, release: releaseAudio, hush }}
-      onSave={(entry: AmrapLog) => {
-        const next = addAmrapLog(amrapLogs, entry);
-        setAmrapLogs(next);
-        saveAmrapLogs(next);
-        markToday();
-      }}
-    />
-  );
-
-  const workoutScreen = () => track === "amrap" ? amrapScreen() : sessionWrap(
+  const workoutScreen = () => sessionWrap(
     <div className={"kb-workout" + (runPhase === "run" ? " kb-running" : "")} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {runPhase === "run" ? null : (
         <div style={{ display: "contents" }}>
       <div className="kb-wk-head" style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
-        <div className="kb-wk-target" style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: "#FBBF24", overflowWrap: "anywhere" }}>{(track === "form" ? FORM_TARGET : TARGET)[day]}</div>
-        <div style={{ fontSize: 15, fontWeight: 600, color: theme.text.secondary }}>{track === "form" ? "Form First · about " + String(w.minutes) + " min" : String(w.minutes) + " min"}</div>
+        <div className="kb-wk-target" style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: "#FBBF24", overflowWrap: "anywhere" }}>{today.title}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: theme.text.secondary }}>{String(sessionMinutes) + " min"}</div>
       </div>
-      <div className="kb-coach-card">
-        <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
-        <CoachIntro coach={coach} />
-      </div>
-      <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
-      {track === "form" ? (
-        <div style={{ fontSize: 15, lineHeight: "22px", color: theme.text.secondary, textAlign: "center" }}>
-          Weeks 1–2. Hip hinge, deadlift, two-hand swing, goblet squat and suitcase carry. Fewer rounds, so form comes before the full 4-round days.
-        </div>
-      ) : null}
       <ProgressionCard bellKg={bellKg} status={progressionStatus(sessionLogs, bellKg)} onBell={(kg: number) => { setBellKg(kg); saveBell(kg); }} compact bg={theme.bg.subtle} fill={theme.fill.secondary} text={theme.text.primary} sub={theme.text.secondary} shadow={theme.shadow.card} />
-      <div className="kb-wk-days" style={{ display: "flex", alignItems: "center", background: theme.fill.secondary, borderRadius: 16, padding: 4, gap: 0 }}>
-        {dayKeys.map((k: DayKey, idx: number) => (
-          <div key={k} style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0 }}>
+      <div className="kb-wk-days" role="group" aria-label="Plan day" style={{ display: "flex", alignItems: "center", background: theme.fill.secondary, borderRadius: 16, padding: 4, gap: 0 }}>
+        {PLAN_DAYS.map((d, idx: number) => (
+          <div key={d.id} style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0 }}>
             {idx > 0 ? (
               <div style={{ width: 1, height: 20, flex: "0 0 auto", background: "rgba(150,165,185,0.35)" }} />
             ) : null}
             <button
               onClick={() => {
-                setDay(k);
+                setDay(d.id);
                 setStage(0);
                 setCurRound(1);
                 setWkView("overview");
@@ -3202,17 +2729,18 @@ export default function App() {
                 borderRadius: 12,
                 cursor: "pointer",
                 fontSize: 14,
-                fontWeight: day === k ? 700 : 500,
+                fontWeight: day === d.id ? 700 : 500,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
-                padding: "0 6px",
-                background: day === k ? "#22D3EE" : "transparent",
-                color: day === k ? "#06201D" : theme.text.secondary,
-                boxShadow: day === k ? "0 0 14px rgba(34,211,238,0.45)" : "none",
+                padding: "0 2px",
+                background: day === d.id ? "#22D3EE" : "transparent",
+                color: day === d.id ? "#06201D" : theme.text.secondary,
+                boxShadow: day === d.id ? "0 0 14px rgba(34,211,238,0.45)" : "none",
               }}
+              aria-pressed={day === d.id}
             >
-              {"Day " + String(idx + 1)}
+              {d.weekday}
             </button>
           </div>
         ))}
@@ -3227,7 +2755,7 @@ export default function App() {
       <div className="kb-wk-bars" style={{ display: "flex", gap: 6 }}>
         {stageList.map((s: string, i: number) => (
           <button
-            key={s}
+            key={String(i)}
             onClick={() => setStage(i)}
             aria-label={s}
             style={{
@@ -3373,7 +2901,7 @@ export default function App() {
       {runPhase === "run" ? null : (
         <button
           onClick={() => {
-            setTab("videos");
+            setTab("library");
             try {
               window.scrollTo(0, 0);
             } catch {
@@ -3416,7 +2944,7 @@ export default function App() {
           </button>
         )
       ) : null}
-      {runPhase === "run" ? null : (
+      {runPhase === "run" || settingsOpen ? null : (
         <div
           className="kb-startbar"
           style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, padding: "28px 20px calc(16px + env(safe-area-inset-bottom)) 20px", background: "linear-gradient(to bottom, rgba(5, 8, 12, 0) 0%, rgba(5, 8, 12, 0.82) 45%, rgba(5, 8, 12, 0.95) 100%)", pointerEvents: "none", boxSizing: "border-box" }}
@@ -3432,102 +2960,6 @@ export default function App() {
     </div>
   );
 
-  const timerScreen = () => (
-    <div className="kb-screen kb-timer-screen" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div>
-        <div style={eyebrow}>Interval timer</div>
-        <h1 style={bigTitle}>Timer</h1>
-        <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          Set work, rest and rounds, then press Start.
-        </div>
-      </div>
-      <div className="kb-timer-card" style={card}>
-        <Timer t={timer} />
-      </div>
-    </div>
-  );
-
-  const videosScreen = () => (
-    <div className="kb-screen kb-videos" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div>
-        <div style={eyebrow}>Learn the moves</div>
-        <h1 style={bigTitle}>Videos</h1>
-        <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          Five short videos, in the order I would watch them.
-        </div>
-      </div>
-      <div className="kb-vids" style={{ ...card, padding: "4px 20px" }}>
-        {VIDEOS.map((v: string[], i: number) => (
-          <a
-            key={v[2]}
-            href={v[2]}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 16,
-              padding: "18px 0",
-              textDecoration: "none",
-              borderBottom: i === VIDEOS.length - 1 ? "none" : "1px solid " + theme.border.subtle,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 17, color: theme.text.primary, fontWeight: 500 }}>{v[0]}</div>
-              <div style={{ fontSize: 14, color: theme.text.secondary, marginTop: 2 }}>{v[1]}</div>
-            </div>
-            <div style={{ fontSize: 22, color: theme.text.accent }}>›</div>
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-
-  const planScreen = () => (
-    <div className="kb-screen kb-plan" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div>
-        <div style={eyebrow}>Your week</div>
-        <h1 style={bigTitle}>Plan</h1>
-        <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          {track === "amrap" ? "4 × 5-minute AMRAP, every day of the week. Day 1 is ready; Days 2–7 are coming next." : track === "form" ? "Form First, weeks 1–2. About 15 minutes. The full 3-day routine is still here when you switch back." : "Three sessions on repeat, with Sunday off. Or switch to Form First for a lighter first two weeks."}
-        </div>
-      </div>
-      <TrackToggle track={track} onChange={(next: Track) => { setTrack(next); saveTrack(next); }} />
-      <div className="kb-plan-week" style={{ ...card, padding: "4px 20px" }}>
-        {(track === "amrap" ? AMRAP_WEEK : track === "form" ? FORM_WEEK : WEEK).map((row: string[], i: number, all: string[][]) => listRow(row[0], row[1], "k" + String(i), i === all.length - 1))}
-      </div>
-      <div style={card}>
-        <div style={eyebrow}>Your swaps</div>
-        {Object.keys(swaps).length === 0 ? (
-          <div style={subtle}>No swaps yet. On a workout step tap Swap this exercise, or pick Use in the Library. A swap applies to every day that has that move.</div>
-        ) : (
-          Object.keys(swaps).map((orig: string, i: number, arr: string[]) => (
-            <div key={orig} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i === arr.length - 1 ? "none" : "1px solid " + theme.border.subtle }}>
-              <div style={{ flex: 1, minWidth: 0, fontSize: 16, color: theme.text.primary }}>{orig + " \u2192 " + swaps[orig][0]}</div>
-              <button onClick={() => setSwap(orig, null)} style={{ ...pillBtn(theme.fill.secondary, theme.text.secondary), ...SMALL_BTN }}>
-                Undo
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-      <ProgressionCard bellKg={bellKg} status={progressionStatus(sessionLogs, bellKg)} onBell={(kg: number) => { setBellKg(kg); saveBell(kg); }} bg={theme.bg.subtle} fill={theme.fill.secondary} text={theme.text.primary} sub={theme.text.secondary} shadow={theme.shadow.card} />
-      <div style={card}>
-        <div style={eyebrow}>Before you start</div>
-        <div style={{ ...subtle, paddingTop: 8 }}>
-          {track === "form"
-            ? "Stay on Form First until the hinge, deadlift, swing, goblet squat and suitcase carry feel smooth. Then switch to the full routine. Stop if you feel sharp pain."
-            : "New to the bell? Use Form First for about 15 minutes a day for two weeks, then come back to these 4-round days. Stop if you feel sharp pain."}
-        </div>
-      </div>
-      <div style={card}>
-        <div style={eyebrow}>Beginner glossary</div>
-        <GlossaryList />
-      </div>
-    </div>
-  );
-
   const libraryScreen = () => (
     <div className="kb-screen kb-lib" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div>
@@ -3537,15 +2969,6 @@ export default function App() {
           Tap a move for the picture, and for Setup, Do and Avoid. Pick a swap and tap Use to put it in your workout.
         </div>
       </div>
-      <button
-        onClick={() => {
-          setJumpGlossary(true);
-          setTab("plan");
-        }}
-        style={{ justifySelf: "start", width: "fit-content", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#22D3EE", fontSize: 15, fontWeight: 700 }}
-      >
-        Beginner glossary
-      </button>
       {LIBRARY.map((item: LibItem) => {
         const isOpenL = libOpen === item.name;
         const thumb = MUSCLE[item.name] || item.image || "";
@@ -3663,10 +3086,14 @@ export default function App() {
           </div>
         );
       })}
+      <div style={card}>
+        <div style={eyebrow}>Beginner glossary</div>
+        <GlossaryList />
+      </div>
     </div>
   );
 
-  const photosScreen = () => {
+  const photosSection = () => {
     const first = photos.length > 0 ? photos[0] : null;
     const lastP = photos.length > 0 ? photos[photos.length - 1] : null;
     const aId = cmpA || (first ? first.id : "");
@@ -3718,13 +3145,10 @@ export default function App() {
       </div>
     );
     return (
-      <div className="kb-screen kb-photos" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className="kb-photos" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div>
-          <div style={eyebrow}>Over time</div>
-          <h1 style={bigTitle}>Progress Pictures</h1>
-          <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-            Add a photo each month and compare how far you have come.
-          </div>
+          <div style={eyebrow}>Progress pictures</div>
+          <div style={subtle}>Add a photo each month and compare how far you have come.</div>
         </div>
         <div style={card}>
           <div style={eyebrow}>Add a photo</div>
@@ -4012,6 +3436,7 @@ export default function App() {
             </div>
           </div>
         ) : null}
+        {photosSection()}
         <div style={subtle}>
           {savingWorks
             ? "Your logs are saved on this device, and with your account when you are signed in."
@@ -4035,7 +3460,7 @@ export default function App() {
         fontFamily: theme.font.family,
         minHeight: "100vh",
         boxSizing: "border-box",
-        padding: settingsOpen && menuPinned ? (settingsMore ? "calc(172px + min(55vh, 460px) + env(safe-area-inset-top)) 20px 140px" : "calc(162px + env(safe-area-inset-top)) 20px 140px") : "calc(24px + env(safe-area-inset-top)) 20px 140px",
+        padding: "calc(24px + env(safe-area-inset-top)) 20px 140px",
       }}
     >
       <style>
@@ -4046,7 +3471,7 @@ export default function App() {
           ".kb-dark, .kb-dark div, .kb-dark span, .kb-dark h1, .kb-dark p, .kb-dark label, .kb-dark a, .kb-dark button, .kb-dark input, .kb-dark select, .kb-dark option { color: #F3F6FA; }"}
       </style>
       <nav className="kb-side" aria-label="Sections" style={{ display: "none" }}>
-        {["workout", "progress", "photos", "timer", "videos", "library", "plan"].map((id: string) => {
+        {["workout", "progress"].map((id: string) => {
           const found = tabs.find((t: { id: Tab; label: string }) => t.id === id);
           const label = found ? found.label : id;
           const active = tab === id;
@@ -4057,8 +3482,6 @@ export default function App() {
               onClick={() => {
                 setTab(id as Tab);
                 setSettingsOpen(false);
-                setMenuPinned(false);
-                setSettingsMore(false);
                 try {
                   window.scrollTo(0, 0);
                 } catch {
@@ -4074,23 +3497,11 @@ export default function App() {
         })}
         <div className="kb-side-spacer" />
         <button
-          className={"kb-side-item" + (settingsOpen && menuPinned ? " kb-active" : "")}
-          onClick={() => {
-            if (settingsOpen && menuPinned) {
-              setSettingsOpen(false);
-              setMenuPinned(false);
-              setSettingsMore(false);
-            } else {
-              setMenuPinned(true);
-              setSettingsMore(true);
-              setSettingsOpen(true);
-            }
-          }}
-          aria-expanded={settingsOpen && menuPinned}
+          className={"kb-side-item" + (settingsOpen ? " kb-active" : "")}
+          onClick={() => (settingsOpen ? closeSettings() : openSettings())}
+          aria-expanded={settingsOpen}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></g>
-          </svg>
+          <NavIcon id="settings" size={20} />
           <span>Settings</span>
         </button>
       </nav>
@@ -4154,25 +3565,6 @@ export default function App() {
         ) : null}
         {layout === 9 ? (
           <div className="kb-brand" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14, alignItems: "center", textAlign: "center", padding: "16px 0" }}>
-            <button
-              onClick={() => {
-                if (settingsOpen) {
-                  setSettingsOpen(false);
-                  setMenuPinned(false);
-                } else {
-                  setMenuPinned(true);
-                  setSettingsMore(false);
-                  setSettingsOpen(true);
-                }
-              }}
-              aria-label="Settings"
-              className="kb-gear"
-              style={{ position: "absolute", right: 0, top: 8, width: 40, height: 40, borderRadius: 20, border: "none", cursor: "pointer", padding: 0, background: theme.fill.secondary, color: theme.text.secondary, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-                <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></g>
-              </svg>
-            </button>
             <Logo size={130} />
             <div style={{ width: 40, height: 2, borderRadius: 2, background: "#22D3EE", opacity: 0.8 }} />
             <div className="kb-brand-name" style={{ fontSize: 14, fontWeight: 600, letterSpacing: "0.45em", color: "#F3F6FA" }}>KETTLEBELL WORKOUT</div>
@@ -4199,38 +3591,27 @@ export default function App() {
         ) : null}
         <div style={{ height: 16 }} />
         {tab === "workout" ? workoutScreen() : null}
-        {tab === "timer" ? timerScreen() : null}
-        {tab === "videos" ? videosScreen() : null}
         {tab === "library" ? libraryScreen() : null}
         {tab === "progress" ? progressScreen() : null}
-        {tab === "photos" ? photosScreen() : null}
-        {tab === "plan" ? planScreen() : null}
       </div>
       {runPhase === "run" ? null : (
         <nav className="kb-pillnav" aria-label="Main">
-          {[["workout", "Workouts"], ["progress", "Progress"], ["menu", "Menu"]].map((x: string[]) => {
-            const active = x[0] === "menu" ? settingsOpen && menuPinned : tab === x[0];
+          {[["workout", "Today"], ["progress", "Progress"], ["settings", "Settings"]].map((x: string[]) => {
+            const active = x[0] === "settings" ? settingsOpen : tab === x[0] && !settingsOpen;
             return (
               <button
                 key={x[0]}
                 className={"kb-pill" + (active ? " kb-active" : "")}
                 aria-current={active ? "page" : undefined}
                 onClick={() => {
-                  if (x[0] === "menu") {
-                    if (settingsOpen) {
-                      setSettingsOpen(false);
-                      setMenuPinned(false);
-                    } else {
-                      setMenuPinned(true);
-                      setSettingsMore(false);
-                      setSettingsOpen(true);
-                    }
+                  if (x[0] === "settings") {
+                    if (settingsOpen) closeSettings();
+                    else openSettings();
                     return;
                   }
                   setTab(x[0] as Tab);
                   if (x[0] === "workout") setWkView("overview");
-                  setSettingsOpen(false);
-                  setMenuPinned(false);
+                  closeSettings();
                   try {
                     window.scrollTo(0, 0);
                   } catch {
@@ -4238,82 +3619,35 @@ export default function App() {
                   }
                 }}
               >
-                {x[0] === "menu" ? (
-                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></g></svg>
-                ) : (
-                  <NavIcon id={x[0]} size={18} />
-                )}
+                <NavIcon id={x[0]} size={18} />
                 <span>{x[1]}</span>
               </button>
             );
           })}
         </nav>
       )}
-      {settingsOpen && menuPinned ? (
+      {settingsOpen ? (
         <div
           className="kb-menu"
           style={{ position: "fixed", left: 0, right: 0, top: 0, zIndex: 30, background: theme.bg.elevated, borderBottom: "1px solid " + theme.border.subtle, boxShadow: "0 6px 20px rgba(0,0,0,0.45)", padding: "calc(8px + env(safe-area-inset-top)) 12px 10px", boxSizing: "border-box" }}
         >
           <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: theme.text.secondary, letterSpacing: "0.08em", textTransform: "uppercase" }}>Menu</div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    setMenuPinned(false);
-                    setSettingsMore(false);
-                  }}
-                  aria-label="Close menu"
-                  style={{ width: 28, height: 28, borderRadius: 14, border: "none", cursor: "pointer", padding: 0, background: "#22D3EE", color: "#04121A", display: "flex", alignItems: "center", justifyContent: "center" }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></g></svg>
-                </button>
-              </div>
-            </div>
-            <div className="kb-menu-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-              {["workout", "progress", "photos", "timer", "videos", "library", "plan"].map((id: string) => {
-                const found = tabs.find((t: { id: Tab; label: string }) => t.id === id);
-                const label = id === "photos" ? "Pictures" : found ? found.label : id;
-                const active = tab === id;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => {
-                      setTab(id as Tab);
-                      setSettingsOpen(false);
-                      setMenuPinned(false);
-                      setSettingsMore(false);
-                      try {
-                        window.scrollTo(0, 0);
-                      } catch {
-                        // no scrolling here
-                      }
-                    }}
-                    aria-label={label}
-                    style={{ border: "none", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, height: 44, borderRadius: 12, padding: "4px 6px", fontSize: 10, fontWeight: 600, background: active ? "#22D3EE" : theme.fill.secondary, color: active ? "#04121A" : theme.text.primary, boxShadow: active ? "0 0 12px rgba(34,211,238,0.35)" : "none" }}
-                  >
-                    <NavIcon id={id} size={17} />
-                    <span style={{ display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-                  </button>
-                );
-              })}
+              <div style={{ fontSize: 11, fontWeight: 600, color: theme.text.secondary, letterSpacing: "0.08em", textTransform: "uppercase" }}>Settings</div>
               <button
-                onClick={() => setSettingsMore(!settingsMore)}
-                aria-label="Settings"
-                aria-expanded={settingsMore}
-                style={{ border: "none", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, height: 44, borderRadius: 12, padding: "4px 6px", fontSize: 10, fontWeight: 600, background: settingsMore ? "#22D3EE" : theme.fill.secondary, color: settingsMore ? "#04121A" : theme.text.primary, boxShadow: settingsMore ? "0 0 12px rgba(34,211,238,0.35)" : "none" }}
+                onClick={closeSettings}
+                aria-label="Close settings"
+                style={{ width: 28, height: 28, borderRadius: 14, border: "none", cursor: "pointer", padding: 0, background: "#22D3EE", color: "#04121A", display: "flex", alignItems: "center", justifyContent: "center" }}
               >
-                <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></g>
-                </svg>
-                <span style={{ display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Settings</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></g></svg>
               </button>
             </div>
-            {settingsMore ? (
-              <div className="kb-menu-scroll" style={{ maxHeight: "min(55vh, 460px)", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingTop: 2 }}>
+              <div className="kb-menu-scroll" style={{ maxHeight: "min(70vh, 620px)", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingTop: 2 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
+            <div className="kb-coach-card">
+              <CoachPicker coach={coach} onChange={(id: CoachId) => { setCoach(id); saveCoach(id); }} />
+              <CoachIntro coach={coach} />
+            </div>
             {runPhase === "run" ? (
               <div style={{ fontSize: 13, color: theme.text.secondary }}>Stop the session to change these.</div>
             ) : null}
@@ -4336,11 +3670,7 @@ export default function App() {
               return (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {row("Rounds", String(mainRounds), () => setDayCfg({ rounds: Math.max(1, mainRounds - 1) }), () => setDayCfg({ rounds: Math.min(8, mainRounds + 1) }))}
-                  {row("Seconds per move", String(w.workSec) + "s", () => setDayCfg({ workSec: Math.max(10, w.workSec - 5) }), () => setDayCfg({ workSec: Math.min(120, w.workSec + 5) }))}
                   {row("Rest between rounds", String(w.restSec) + "s", () => setDayCfg({ restSec: Math.max(0, w.restSec - 5) }), () => setDayCfg({ restSec: Math.min(180, w.restSec + 5) }))}
-                  {hasPractice
-                    ? row("Practice block", String(Math.round(practiceSec / 60)) + " min", () => setDayCfg({ practiceMin: Math.max(1, Math.round(practiceSec / 60) - 1) }), () => setDayCfg({ practiceMin: Math.min(15, Math.round(practiceSec / 60) + 1) }))
-                    : null}
                 </div>
               );
             })()}
@@ -4390,7 +3720,6 @@ export default function App() {
             </button>
               </div>
               </div>
-            ) : null}
           </div>
         </div>
       ) : null}
@@ -4432,7 +3761,7 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: "28px" }}>
-                  {"AMRAP · " + String(w.minutes) + " mins"}
+                  {"AMRAP · " + String(sessionMinutes) + " mins"}
                 </div>
                 {guideSheet === "rounds" ? (
                   <div style={{ fontSize: 15, fontWeight: 600, color: "#B7C2D0", marginTop: 4 }}>Next attempt recommendation</div>
@@ -4485,16 +3814,16 @@ export default function App() {
                   ))}
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {w.moves.map((m: Move) => {
-                    const kg = sheetWeights[m.name] !== undefined ? sheetWeights[m.name] : bellKg;
+                  {moveNames.map((name: string) => {
+                    const kg = sheetWeights[name] !== undefined ? sheetWeights[name] : bellKg;
                     const shown = kgToDisplay(kg, sheetUnit);
                     const step = sheetUnit === "lb" ? 5 : 2;
                     return (
-                      <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 12, background: "#222B36", borderRadius: 18, padding: "12px 14px" }}>
-                        <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700 }}>{shortMove(m.name)}</div>
+                      <div key={name} style={{ display: "flex", alignItems: "center", gap: 12, background: "#222B36", borderRadius: 18, padding: "12px 14px" }}>
+                        <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700 }}>{shortMove(name)}</div>
                         <button
-                          onClick={() => setSheetWeights({ ...sheetWeights, [m.name]: Math.max(2, displayToKg(shown - step, sheetUnit)) })}
-                          aria-label={"Less weight for " + m.name}
+                          onClick={() => setSheetWeights({ ...sheetWeights, [name]: Math.max(2, displayToKg(shown - step, sheetUnit)) })}
+                          aria-label={"Less weight for " + name}
                           style={{ width: 40, height: 40, borderRadius: 20, border: "none", cursor: "pointer", fontSize: 22, padding: 0, background: "#2F3A47", color: "#F3F6FA" }}
                         >
                           {"\u2212"}
@@ -4503,8 +3832,8 @@ export default function App() {
                           {String(shown) + " " + sheetUnit}
                         </div>
                         <button
-                          onClick={() => setSheetWeights({ ...sheetWeights, [m.name]: Math.min(60, displayToKg(shown + step, sheetUnit)) })}
-                          aria-label={"More weight for " + m.name}
+                          onClick={() => setSheetWeights({ ...sheetWeights, [name]: Math.min(60, displayToKg(shown + step, sheetUnit)) })}
+                          aria-label={"More weight for " + name}
                           style={{ width: 40, height: 40, borderRadius: 20, border: "none", cursor: "pointer", fontSize: 22, padding: 0, background: "#2F3A47", color: "#F3F6FA" }}
                         >
                           +
