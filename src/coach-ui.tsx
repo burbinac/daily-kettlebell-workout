@@ -59,7 +59,11 @@ function useLoopWindow(ref: { current: HTMLVideoElement | null }, timing: ClipTi
     };
     // Seeks only when playback is outside the window. A seek on a clip that has not played yet makes
     // iPhone Safari drop the poster and show black, so a clip already at its loop start is left alone.
+    // A window that spans the whole clip is left to the video's own loop: a second seek at the wrap,
+    // right as the rep beeps, makes iPhone Safari flash black.
+    const wholeClip = () => timing.loopStart <= 0.05 && v.duration > 0 && timing.loopEnd >= v.duration - 0.05;
     const keepInside = () => {
+      if (wholeClip()) return;
       if (!v.seeking && (v.currentTime >= timing.loopEnd || v.currentTime < timing.loopStart)) toStart();
     };
     if (v.readyState >= 1) keepInside();
@@ -164,6 +168,7 @@ function CoachLoop(props: { clip: CoachClip; label: string; strip?: boolean; pla
   }, [props.clip.src, hold]);
   return (
     <div className={"kb-coach-frame" + (props.strip ? " kb-coach-strip" : "")}>
+      <img className="kb-coach-poster" src={props.clip.poster} alt="" aria-hidden="true" decoding="sync" />
       <video
         key={props.clip.src}
         ref={ref}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PLAN_DAYS, planDay, planDayFor } from "./plan";
+import { NO_BELL_MOVES, PLAN_DAYS, planDay, planDayFor } from "./plan";
 import { coachDemo, parseTiming } from "./coach";
 
 const timing = parseTiming(JSON.parse(readFileSync("src/coaches/timing.json", "utf8")));
@@ -17,6 +17,15 @@ for (const d of PLAN_DAYS) {
     // The session reads the amount as a rep count or seconds; anything else would give the move no time.
     assert.match(m.amount, /^\d+ (reps|reps each side|each way|sec each (side|leg))$/, "Day " + d.id + ": " + m.name + " amount " + m.amount);
   }
+}
+
+// Every day logs the bell for at least one move, so the bell progression always has a weight to read.
+for (const d of PLAN_DAYS) {
+  assert.ok(d.moves.some((m) => NO_BELL_MOVES.indexOf(m.name) < 0), "Day " + d.id + " has no bell move");
+}
+// A misspelled name here would quietly log the bell for a move done without it.
+for (const name of NO_BELL_MOVES) {
+  assert.ok(coachDemo("female", name, timing), "NO_BELL_MOVES names an unknown move: " + name);
 }
 
 // Monday opens Day 1, Wednesday Day 3, Sunday Day 7.

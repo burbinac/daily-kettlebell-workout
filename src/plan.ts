@@ -15,6 +15,9 @@ export interface PlanDay {
   moves: PlanMove[];
 }
 
+// Moves done without the kettlebell: the Done screen's bell weight is not logged for them.
+export const NO_BELL_MOVES: string[] = ["Bodyweight squat", "Hip hinge, no weight", "Arm circles", "Hamstring stretch", "Hip flexor stretch", "Chest and shoulder stretch"];
+
 export const PLAN_ROUNDS = 2;
 export const PLAN_REST_SEC = 45;
 
