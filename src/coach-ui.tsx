@@ -57,18 +57,20 @@ function useLoopWindow(ref: { current: HTMLVideoElement | null }, timing: ClipTi
         // metadata not loaded yet
       }
     };
+    // Seeks only when playback is outside the window. A seek on a clip that has not played yet makes
+    // iPhone Safari drop the poster and show black, so a clip already at its loop start is left alone.
     const keepInside = () => {
       if (!v.seeking && (v.currentTime >= timing.loopEnd || v.currentTime < timing.loopStart)) toStart();
     };
-    if (v.readyState >= 1) toStart();
-    v.addEventListener("loadedmetadata", toStart);
+    if (v.readyState >= 1) keepInside();
+    v.addEventListener("loadedmetadata", keepInside);
     // Backups for when frame callbacks pause (hidden tab, seek): the browser's own time events.
     v.addEventListener("timeupdate", keepInside);
     v.addEventListener("seeked", keepInside);
     const stop = watchFrames(v, keepInside);
     return () => {
       stop();
-      v.removeEventListener("loadedmetadata", toStart);
+      v.removeEventListener("loadedmetadata", keepInside);
       v.removeEventListener("timeupdate", keepInside);
       v.removeEventListener("seeked", keepInside);
     };
