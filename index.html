@@ -37,6 +37,7 @@
   /* Responsive column: phone 480px, tablet 720px, desktop 880px. --col drives both the page column and the fixed bars. */
   :root { --col: 480px; }
   @media (min-width: 768px) { :root { --col: 720px; } }
+  .kb-upnext { display: none; }
     @media (min-width: 1100px) { :root { --col: 880px; } }
   #root { min-height: 100vh; width: 100%; max-width: var(--col); margin: 0 auto; }
   /* Inner content wrappers were capped at 640px for phones; let them use the wider column. */
@@ -82,10 +83,12 @@
     .kb-brand > svg { width: 92px; height: 92px; }
     .kb-brand-name { font-size: 11px !important; letter-spacing: 0.34em !important; }
     .kb-streak { font-size: 14px !important; gap: 8px !important; flex-direction: column; }
+    .kb-gear { display: none !important; }
 
     /* Settings sits on the right as a card. The sidebar stays above it, so Plan and the other sections stay clickable. */
     .kb-side { z-index: 46 !important; }
     .kb-menu { left: auto !important; right: 28px !important; top: 16px !important; width: min(400px, 34vw); max-height: calc(100vh - 32px); overflow: auto; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08) !important; padding: 14px 16px 16px !important; z-index: 30; }
+    .kb-menu-grid { display: none !important; }
     .kb-menu-scroll { max-height: calc(100vh - 110px) !important; }
 
     /* Type scale for large screens. */
@@ -94,15 +97,80 @@
     .kb-screen { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px !important; align-items: start; }
     .kb-screen > * { grid-column: 1 / -1; }
 
-    /* Today and the live session: one readable column. */
-    .kb-today { max-width: 720px; }
-    .kb-session { padding: 24px 48px !important; }
-    .kb-session-inner { max-width: 720px !important; }
-    .kb-run-work-demo .kb-coach-strip, .kb-rest-preview .kb-coach-frame { aspect-ratio: auto !important; height: 40vh !important; }
+    /* Workout: title left, day switcher right, full-width step bars, then the step card. */
+    .kb-workout { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; row-gap: 28px !important; align-items: center; }
+    .kb-workout > *, .kb-workout > [style*="display: contents"] > * { grid-column: 1 / -1; }
+    .kb-workout .kb-wk-head { grid-column: 1; text-align: left !important; gap: 6px !important; }
+    .kb-wk-target { font-size: 48px !important; line-height: 54px !important; }
+    .kb-wk-head > div + div { font-size: 17px !important; }
+    .kb-workout .kb-wk-days { grid-column: 2; padding: 6px !important; }
+    .kb-wk-days button { height: 48px !important; font-size: 16px !important; }
+    .kb-wk-bars { gap: 10px !important; }
+    .kb-wk-bars button { height: 8px !important; border-radius: 4px !important; }
+    .kb-wk-learn { justify-self: center; margin-top: -4px !important; }
+    .kb-step-card, .kb-list-card { padding: 28px !important; border-radius: 24px !important; }
+    .kb-step-card { gap: 18px !important; }
+    .kb-step-hint { font-size: 14px !important; }
+
+    /* A move: big muscle picture on the left, name, reps, cue, swap and logging on the right. */
+    .kb-move { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 32px; align-items: start; }
+    .kb-move > * { grid-column: 2; }
+    .kb-move > .kb-move-pic { grid-column: 1; grid-row: 1 / span 5; padding: 0 !important; }
+    .kb-move > .kb-move-pic img { max-height: 520px !important; }
+    .kb-move-head { padding: 4px 0 16px !important; }
+    .kb-move-head button[aria-label^="Details"] > div:first-child > div:first-child { font-size: 30px !important; line-height: 36px !important; letter-spacing: -0.02em; }
+    .kb-move-head button[aria-label^="Details"] > div:nth-child(2) { font-size: 16px !important; }
+    .kb-move-cue { display: block !important; font-size: 16px; line-height: 25px; color: #B7C2D0 !important; padding: 0 0 18px; }
+    .kb-move-swap, .kb-move-detail { padding-left: 0 !important; padding-right: 0 !important; }
+    .kb-move-detail > div:first-child { font-size: 16px !important; line-height: 25px !important; }
+
+    /* Warm-up and stretch steps: two moves per row, each with its picture. */
+    .kb-list-card { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+    .kb-list-card > :not(.kb-row) { grid-column: 1 / -1; }
+    .kb-list-card > .kb-row { border-bottom: none !important; padding: 12px 0 8px !important; }
+    .kb-list-card > .kb-row img { max-height: 380px !important; object-fit: contain; margin-top: 4px; }
+    /* Lists with three exercises (Activate) sit side by side so the whole step fits the window without scrolling. */
+    .kb-workout:not(.kb-running) .kb-list-card:has(> .kb-row:nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+    .kb-workout:not(.kb-running) .kb-list-card:has(> .kb-row:nth-child(4)) { align-items: stretch; }
+    .kb-workout:not(.kb-running) .kb-list-card:has(> .kb-row:nth-child(4)) > .kb-row { align-content: space-between; }
+    .kb-workout:not(.kb-running) .kb-list-card:has(> .kb-row:nth-child(4)) > .kb-row img { max-height: max(140px, calc(100vh - 520px)) !important; }
+
+    /* Full session: the live card and the current move side by side, using the whole screen. */
+    /* Full session: fits the window with no scrolling. The live card is on the left, the current move on the right. */
+    .kb-session { padding: 24px 48px !important; overflow: hidden !important; }
+    .kb-session-inner { max-width: 1320px !important; height: 100%; }
+    .kb-workout.kb-running { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; height: 100%; align-items: stretch; row-gap: 16px !important; }
+    .kb-workout.kb-running > .kb-run { grid-column: 1; grid-row: 1 / span 3; min-height: 0; overflow: hidden; justify-content: space-between; padding: clamp(16px, 3vh, 32px) 32px !important; gap: clamp(8px, 1.6vh, 16px) !important; }
+    .kb-workout.kb-running > .kb-wk-stage { grid-column: 2; grid-row: 1; opacity: 0.85 !important; min-height: 0; overflow: hidden; }
+    .kb-workout.kb-running > .kb-wk-stage > .kb-step-card, .kb-workout.kb-running > .kb-wk-stage > .kb-list-card { max-height: 100%; overflow: hidden; padding: clamp(14px, 2.4vh, 28px) 28px !important; }
+    .kb-workout.kb-running > .kb-upnext { grid-column: 2; grid-row: 2; }
+    .kb-workout.kb-running > .kb-wk-finish { grid-column: 2; grid-row: 3; }
+    .kb-workout.kb-running > .kb-wk-stage { opacity: 1 !important; }
+    .kb-upnext { display: block !important; background: #1E2733; border-radius: 22px; padding: 12px 16px 14px; }
+    .kb-upnext-title { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8FA0B3; margin-bottom: 8px; }
+    .kb-upnext-row { display: flex; gap: 10px; }
+    .kb-upnext-tile { flex: 1 1 0; min-width: 0; }
+    .kb-upnext-tile img, .kb-upnext-blank { display: block; width: 100%; height: clamp(52px, 9vh, 92px); object-fit: cover; border-radius: 12px; background: #050C18; }
+    .kb-upnext-name { margin-top: 6px; font-size: 12px; line-height: 1.25; color: #C9D3DE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kb-running .kb-move { display: block; }
+    .kb-running .kb-move > .kb-move-pic { padding: 0 0 8px !important; }
+    .kb-running .kb-move > .kb-move-pic img { max-height: max(130px, calc(100vh - 610px)) !important; object-fit: contain; }
+    .kb-running .kb-move-cue { display: none !important; }
+    @media (min-height: 820px) { .kb-running .kb-move-cue { display: block !important; } }
+    .kb-running .kb-list-card { grid-template-columns: 1fr; }
+    .kb-running .kb-list-card:has(.kb-cur) > .kb-row:not(.kb-cur) { display: none !important; }
+    .kb-running .kb-list-card > .kb-row img { max-height: max(130px, calc(100vh - 540px)) !important; }
+    .kb-run-main { gap: clamp(4px, 1vh, 10px) !important; }
+    .kb-run-main > div:nth-child(2) { font-size: clamp(34px, 6.4vh, 60px) !important; line-height: 1.1 !important; }
+    .kb-run-main > div:nth-child(3) { font-size: clamp(22px, 3.8vh, 34px) !important; line-height: 1.2 !important; }
+    .kb-run-main > div:nth-child(4) { font-size: clamp(56px, 10vh, 96px) !important; line-height: 1.05 !important; font-variant-numeric: tabular-nums; }
+    .kb-run-rep { min-height: clamp(150px, 26vh, 260px) !important; }
+    .kb-run-rep > div:first-child { font-size: clamp(70px, 12vh, 112px) !important; line-height: 1.05 !important; }
+    .kb-run > div:last-child button { height: clamp(44px, 6vh, 56px) !important; font-size: 17px !important; }
 
     /* The Start bar sits over the main area, not under the sidebar. */
     .kb-startbar { left: var(--side) !important; padding-bottom: 24px !important; }
-    .kb-startbar button:first-child { max-width: 440px !important; height: 58px !important; }
+    .kb-startbar button { max-width: 440px !important; height: 58px !important; }
 
     /* Library: tiles with a big picture, three across; an opened move spans the row with picture and swaps side by side. */
     .kb-lib { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 24px !important; }
@@ -120,14 +188,32 @@
     .kb-lib-detail > :last-child { grid-column: 2; grid-row: 1 / span 3; }
     .kb-lib-detail img { max-height: 520px !important; object-fit: contain !important; height: auto !important; }
 
+    /* Videos: each video is its own tile, two across. */
+    .kb-vids { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+    .kb-vids > a { background: #222B36; border-radius: 20px; padding: 26px 28px !important; border: none !important; box-shadow: 0 10px 24px rgba(0,0,0,0.5); min-height: 96px; box-sizing: border-box; }
+    .kb-vids > a:hover { box-shadow: 0 0 0 1px rgba(34,211,238,0.4), 0 10px 24px rgba(0,0,0,0.5); }
+    .kb-vids > a > div:first-child > div:first-child { font-size: 19px !important; font-weight: 600 !important; }
+
+    /* Plan: week on the left, swaps and starting advice on the right. */
+    .kb-plan > .kb-plan-week { grid-column: 1; grid-row: 2 / span 2; }
+    .kb-plan > .kb-plan-week ~ div { grid-column: 2; }
+
     /* Progress: lists and chart in two columns. */
     .kb-prog > :not(:first-child):not(:last-child) { grid-column: auto; }
+    .kb-prog > .kb-prog-chart { grid-column: 2; grid-row: 2 / span 2; }
 
-    /* Pictures: gallery four across. */
+    /* Pictures: add-photo card beside the intro, gallery four across. */
+    .kb-photos > div:nth-child(2) { grid-column: 1; }
     .kb-photo-seg { max-width: 360px; }
     .kb-photo-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important; gap: 20px !important; }
     #root .kb-photo-grid img[alt^="Progress photo"], #root .kb-photo-compare img[alt^="Progress photo"] { max-width: 100%; }
 
+    /* Timer: big ring on the left, settings and controls on the right. */
+    .kb-timer-card { padding: 40px !important; }
+    .kb-timer-screen .kb-timer { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 48px; row-gap: 32px !important; }
+    .kb-timer-screen .kb-timer > :first-child { grid-row: 1 / span 2; max-width: 400px !important; }
+    .kb-timer-screen .kb-timer > :nth-child(2) { align-self: end; }
+    .kb-timer-screen .kb-timer > :nth-child(3) { align-self: start; }
   }
   /* ===== Phone and tablet: compact header, bottom pill navigation, Start bar sits above it. ===== */
   .kb-pillnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 46; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(22, 28, 36, 0.96); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 26px rgba(0,0,0,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -144,10 +230,18 @@
     .kb-brand > svg { width: 42px; height: 42px; }
     .kb-brand > div[style*="width: 40px"] { display: none !important; }
     .kb-brand-name { font-size: 12px !important; letter-spacing: 0.3em !important; }
+    .kb-brand .kb-gear { top: 1px !important; }
     .kb-streak { flex-basis: 100%; justify-content: flex-start !important; font-size: 14px !important; margin-top: 0 !important; }
+    .kb-wk-target { font-size: 28px !important; line-height: 34px !important; }
   }
   @media (min-width: 1100px) {
     .kb-pillnav { display: none !important; }
+    .kb-overview { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px !important; align-items: start; }
+    .kb-ov-thumb { width: 72px !important; height: 72px !important; flex-basis: 72px !important; }
+    .kb-prog > .kb-prog-top { grid-column: 1 / -1 !important; grid-row: 2; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px !important; align-items: stretch; }
+    .kb-prog > .kb-prog-chart { grid-row: 3 / span 2 !important; }
+    .kb-workout.kb-running > .kb-run.kb-resting { overflow: auto; justify-content: flex-start; }
+    .kb-resting .kb-pose { height: 240px; }
   }
 
   /* Rest-screen form demo: crossfade the two poses already drawn side by side in each picture. */
@@ -164,6 +258,18 @@
     .kb-pose-b { display: none; }
     .kb-pose-a { animation: none; clip-path: none; transform: translateX(-50%); opacity: 1; }
     .kb-fig-body { animation: none; }
+  }
+
+  /* 7-day plan, desktop: coach on the left, plan and Start on the right; in a session, clock left and move right. */
+  @media (min-width: 1100px) {
+    .kb-amrap { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 24px !important; align-items: start; }
+    .kb-amrap > .kb-amrap-title { grid-column: 1 / -1; }
+    .kb-amrap-plan { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kb-amrap-run { max-width: 1180px !important; display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px !important; align-items: start; }
+    .kb-amrap-run > .kb-amrap-top { grid-column: 1 / -1; }
+    .kb-amrap-run > .kb-amrap-clock, .kb-amrap-run > .kb-amrap-note { grid-column: 1; }
+    .kb-amrap-run > .kb-amrap-move { grid-column: 2; grid-row: 2 / span 2; }
+    .kb-amrap-run:not(:has(> .kb-amrap-clock)) > .kb-amrap-move { grid-column: 1 / -1; grid-row: auto; max-width: 720px; justify-self: center; width: 100%; box-sizing: border-box; }
   }
 
   /* AI coach portraits, swing demo, and intro. The frame reserves its box before the video loads. */
@@ -193,13 +299,15 @@
   .kb-coach-intro-bar button { flex: 1; height: 40px; border: none; border-radius: 20px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; background: #2F3A47; color: #F3F6FA; }
   .kb-coach-intro-bar button:first-child, .kb-coach-intro-bar button[aria-pressed="true"] { background: #22D3EE; color: #04121A; }
   .kb-coach-opt:focus-visible, .kb-media-toggle button:focus-visible, .kb-coach-intro-bar button:focus-visible, .kb-coach-play:focus-visible { outline: 2px solid #22D3EE; outline-offset: 2px; }
+  .kb-running .kb-media-toggle { display: none; }
   /* During a session the coach clip sits in the run panel, whole and full width, on every screen size. */
-  /* Upright, the clip fills a taller 4:3 frame, cropped at the sides so the coach is larger. */
-  .kb-run-work-demo .kb-coach-strip { aspect-ratio: 4 / 3; height: auto; }
-  .kb-run-work-demo .kb-coach-strip video, .kb-run-work-demo .kb-coach-strip .kb-coach-poster { object-fit: cover; object-position: center; }
+  .kb-running .kb-coach-step { display: none; }
+  .kb-run-work-demo .kb-coach-strip { aspect-ratio: 16 / 9; height: auto; }
+  .kb-run-work-demo .kb-coach-strip video, .kb-run-work-demo .kb-coach-strip .kb-coach-poster { object-fit: contain; }
   @media (min-width: 1100px) {
+    .kb-workout.kb-running > .kb-run.kb-resting ~ .kb-wk-stage .kb-coach-step { display: none; }
     .kb-rest-preview .kb-coach-frame { aspect-ratio: auto; height: 240px; }
-    .kb-lib-detail .kb-coach-frame { max-height: 520px; }
+    .kb-move-pic .kb-coach-frame, .kb-lib-detail .kb-coach-frame { max-height: 520px; }
   }
   /* Phone turned sideways during a session: the coach clip fills the screen, the count, clock and move name sit in the corners, one tap pauses. */
   .kb-full-hud { display: none; }
