@@ -1,7 +1,10 @@
-// Beginner follow-along: form cues, kilogram progression, glossary.
+// Beginner follow-along: form cues, Form First track, kilogram progression, glossary.
 // Pure helpers stay free of the app's stored keys so existing logs and settings are untouched.
 import type { CSSProperties } from "react";
 
+export type Track = "full" | "form" | "amrap";
+
+export const TRACK_KEY = "kettlebell-track-v1";
 export const BELL_KEY = "kettlebell-bell-kg-v1";
 export const FORM_LOOK_SEC = 25;
 
@@ -178,6 +181,112 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
 ];
 
+export interface BeginnerMove {
+  name: string;
+  amount: string;
+  cue: string;
+}
+
+export interface BeginnerDay {
+  title: string;
+  focus: string;
+  minutes: number;
+  mainTitle: string;
+  rounds: number;
+  workSec: number;
+  restSec: number;
+  moves: BeginnerMove[];
+  finisherTitle: string;
+  finisher: string;
+}
+
+// Lighter ~15 minute days. Same three-day shape as the full routine, fewer rounds, fundamentals only.
+export const FORM_FIRST: Record<"A" | "B" | "C", BeginnerDay> = {
+  A: {
+    title: "Hinge drill",
+    focus: "Hinge, deadlift, swing",
+    minutes: 15,
+    mainTitle: "2 rounds, rest 45 seconds between rounds",
+    rounds: 2,
+    workSec: 30,
+    restSec: 45,
+    moves: [
+      { name: "Hip hinge drill", amount: "8 reps", cue: "No bell. Push your hips back with a flat back, then stand tall." },
+      { name: "Kettlebell deadlift", amount: "8 reps", cue: "Same hinge, now with the bell. Flat back, stand up tall." },
+      { name: "Two-hand swing", amount: "8 reps", cue: "Hike, snap the hips, and let the bell float. Stop at chest height." },
+    ],
+    finisherTitle: "",
+    finisher: "",
+  },
+  B: {
+    title: "Squat and carry",
+    focus: "Squat, carry, hinge",
+    minutes: 15,
+    mainTitle: "2 rounds, rest 45 seconds between rounds",
+    rounds: 2,
+    workSec: 30,
+    restSec: 45,
+    moves: [
+      { name: "Goblet squat", amount: "6 reps", cue: "Bell at your chest. Sit between your knees and stand tall." },
+      { name: "Suitcase carry", amount: "20 sec each side", cue: "Walk tall. Switch hands so both sides match." },
+      { name: "Hip hinge drill", amount: "6 reps", cue: "Reset the hinge before the next day of swings." },
+    ],
+    finisherTitle: "",
+    finisher: "",
+  },
+  C: {
+    title: "Easy circuit",
+    focus: "All five fundamentals",
+    minutes: 15,
+    mainTitle: "2 rounds, 20 seconds per move, rest 30 seconds between rounds",
+    rounds: 2,
+    workSec: 20,
+    restSec: 30,
+    moves: [
+      { name: "Hip hinge drill", amount: "20 sec", cue: "Smooth hinges. Flat back the whole time." },
+      { name: "Kettlebell deadlift", amount: "20 sec", cue: "Quiet reps. The bell stays close." },
+      { name: "Two-hand swing", amount: "20 sec", cue: "Hips do the work. Arms only guide the bell." },
+      { name: "Goblet squat", amount: "20 sec", cue: "Chest up, heels down." },
+      { name: "Suitcase carry", amount: "20 sec", cue: "One side this round. Switch on the next round." },
+    ],
+    finisherTitle: "",
+    finisher: "",
+  },
+};
+
+export const FORM_TARGET: Record<"A" | "B" | "C", string> = {
+  A: "Learn the hinge",
+  B: "Squat and carry",
+  C: "Put it together",
+};
+
+export const FORM_WEEK: string[][] = [
+  ["Mon", "Hinge, deadlift, swing"],
+  ["Tue", "Squat and carry"],
+  ["Wed", "Easy circuit"],
+  ["Thu", "Hinge, deadlift, swing"],
+  ["Fri", "Squat and carry"],
+  ["Sat", "Easy circuit"],
+  ["Sun", "Rest · Easy walk and stretching"],
+];
+
+export function loadTrack(): Track {
+  try {
+    const saved = localStorage.getItem(TRACK_KEY);
+    return saved === "form" || saved === "amrap" ? saved : "full";
+  } catch {
+    return "full";
+  }
+}
+
+export function saveTrack(track: Track) {
+  try {
+    localStorage.setItem(TRACK_KEY, track);
+  } catch {
+    // preference only
+  }
+}
+
 export function loadBell(): number {
   try {
     const n = Number(localStorage.getItem(BELL_KEY));
@@ -295,6 +404,43 @@ export function FormCues(props: { name: string; text: string }) {
           <div style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", color: props.text }}>{row.v}</div>
         </div>
       ))}
+    </div>
+  );
+}
+
+export function TrackToggle(props: { track: Track; onChange: (track: Track) => void }) {
+  const options: { id: Track; label: string }[] = [
+    { id: "full", label: "Full routine" },
+    { id: "form", label: "Form First" },
+    { id: "amrap", label: "7-day plan" },
+  ];
+  return (
+    <div aria-label="Training track" style={{ display: "flex", background: "rgba(47, 58, 71, 0.9)", borderRadius: 16, padding: 4, gap: 4 }}>
+      {options.map((opt) => {
+        const on = props.track === opt.id;
+        return (
+          <button
+            key={opt.id}
+            onClick={() => props.onChange(opt.id)}
+            aria-pressed={on}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: 40,
+              border: "none",
+              borderRadius: 12,
+              cursor: "pointer",
+              fontSize: 14,
+              fontWeight: 700,
+              background: on ? AQUA : "transparent",
+              color: on ? ON_AQUA : "#B7C2D0",
+              boxShadow: on ? "0 0 14px rgba(34,211,238,0.4)" : "none",
+            }}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

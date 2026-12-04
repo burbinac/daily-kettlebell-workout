@@ -1,7 +1,7 @@
 # Daily Kettlebell Workout
 
-A 7-day kettlebell workout app (one plan day per weekday, in `src/plan.ts`; swipeable step bubbles, guided
-full session with coach voice and beeps, exercise Library with pictures, progress streak). It is a single static page:
+A three-day kettlebell workout app (Day 1/2/3 plans, swipeable step bubbles, guided full session with
+coach voice and beeps, exercise Library with pictures, progress streak). It is a single static page:
 `index.html` + `app.js`. Each coach's session voice is in its own file (`voice-clips-female.js`,
 `voice-clips.js` for the male coach), loaded after the app is on screen for the selected coach, and
 exercise pictures are static files in `muscles/` (source in `src/muscles/`, copied by the build).
