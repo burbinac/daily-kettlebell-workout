@@ -54,6 +54,7 @@ const MOVE_SLUG: Record<string, string> = {
   "Kettlebell hip bridge": "kettlebell-hip-bridge",
   "Around the world": "around-the-world",
   "Suitcase carry": "suitcase-carry",
+  "Suitcase march": "suitcase-march",
   Halo: "halo",
   "Overhead press": "overhead-press",
   "Plank pull-through": "plank-pull-through",

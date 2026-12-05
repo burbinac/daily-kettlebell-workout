@@ -7,7 +7,7 @@ import type { AmrapLog, BlockPos } from "./amrap";
 // Day 1 matches the SOP: A-B-A-B, exact doses, 8 kg start, 3-round target.
 assert.deepEqual(DAY_1.blocks, ["A", "B", "A", "B"]);
 assert.deepEqual(DAY_1.circuits.A.map((s) => [s.name, s.reps]), [["Kettlebell deadlift", 8], ["Goblet squat", 8], ["Kettlebell hip bridge", 10]]);
-assert.deepEqual(DAY_1.circuits.B.map((s) => [s.name, s.reps, s.secs, s.sides]), [["Two-hand swing", 10, 0, 1], ["Goblet squat", 5, 0, 1], ["Suitcase carry", 0, 15, 2]]);
+assert.deepEqual(DAY_1.circuits.B.map((s) => [s.name, s.reps, s.secs, s.sides]), [["Two-hand swing", 10, 0, 1], ["Goblet squat", 5, 0, 1], ["Suitcase march", 0, 15, 2]]);
 assert.equal(DAY_1.startKg, 8);
 assert.equal(DAY_1.targetRounds, 3);
 

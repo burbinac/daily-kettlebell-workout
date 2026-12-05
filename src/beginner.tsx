@@ -28,6 +28,11 @@ const CUES: Record<string, FormCue> = {
     do: "Walk slowly with short steps and breathe steadily. Switch hands each side.",
     avoid: "Do not lean away from the bell, shrug, or rush.",
   },
+  "Suitcase march": {
+    setup: "One bell in one hand, like a suitcase. Stand tall, ribs down, shoulders level.",
+    do: "Stay on the spot. Lift one knee to hip height, pause, set it down, then the other. Breathe steadily.",
+    avoid: "Do not lean away from the bell, shrug, or rush the knee lifts.",
+  },
   "Overhead press": {
     setup: "Bell in the rack at your shoulder, wrist straight, feet under your hips, glutes tight.",
     do: "Breathe out and press the bell close to your ear until your arm is straight.",

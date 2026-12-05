@@ -5,6 +5,7 @@ const names = [
   "Two-hand swing",
   "Goblet squat",
   "Suitcase carry",
+  "Suitcase march",
   "Overhead press",
   "Kettlebell deadlift",
   "Deadlift to row",

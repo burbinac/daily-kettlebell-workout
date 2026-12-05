@@ -176,6 +176,7 @@ const MUSCLE_ALIAS: Record<string, string> = {
   "Hip bridges": "Hip bridge",
   "Glute bridge": "Hip bridge",
   "Kettlebell hip bridge": "Hip bridge",
+  "Suitcase march": "Suitcase carry",
   "Halos, light bell": "Halo",
   "Halo, light bell": "Halo",
   "Slow bodyweight squats": "Bodyweight squat",
@@ -225,6 +226,14 @@ const LIBRARY: LibItem[] = [
       ["Farmer's carry", "A bell in each hand is easier to balance.", "Grip, side core, upper back"],
       ["Standing suitcase hold", "Same job without walking.", "Side core, grip"],
       ["Side plank, knees down if needed", "The same side-core work lying down.", "Side core, deep core"],
+    ],
+  },
+  {
+    name: "Suitcase march",
+    muscles: "Side core, grip, hip flexors",
+    subs: [
+      ["Suitcase carry", "The walking version, if you have the room.", "Grip, side core, upper back"],
+      ["Standing suitcase hold", "Same job without lifting your knees.", "Side core, grip"],
     ],
   },
   {
