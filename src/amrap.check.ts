@@ -6,7 +6,7 @@ import type { AmrapLog, BlockPos } from "./amrap";
 
 // Day 1 matches the SOP: A-B-A-B, exact doses, 8 kg start, 3-round target.
 assert.deepEqual(DAY_1.blocks, ["A", "B", "A", "B"]);
-assert.deepEqual(DAY_1.circuits.A.map((s) => [s.name, s.reps]), [["Kettlebell deadlift", 8], ["Goblet squat", 8], ["Hip bridge", 10]]);
+assert.deepEqual(DAY_1.circuits.A.map((s) => [s.name, s.reps]), [["Kettlebell deadlift", 8], ["Goblet squat", 8], ["Kettlebell hip bridge", 10]]);
 assert.deepEqual(DAY_1.circuits.B.map((s) => [s.name, s.reps, s.secs, s.sides]), [["Two-hand swing", 10, 0, 1], ["Goblet squat", 5, 0, 1], ["Suitcase carry", 0, 15, 2]]);
 assert.equal(DAY_1.startKg, 8);
 assert.equal(DAY_1.targetRounds, 3);
@@ -68,6 +68,12 @@ for (const d of AMRAP_DAYS) {
     assert.ok(coachDemo("female", s.name, timing), "no clip for " + s.name);
     assert.ok(phrases[s.label.toLowerCase()], "no recording for " + s.label);
   }
+}
+
+// Workouts are kettlebell-only: the no-bell moves stay in the warm-up and cool-down.
+const NO_BELL = ["Hip bridge", "Bodyweight squat", "Arm circles", "Hip hinge, no weight", "Hamstring stretch", "Hip flexor stretch", "Chest and shoulder stretch"];
+for (const d of AMRAP_DAYS) {
+  for (const s of [...d.circuits.A, ...d.circuits.B]) assert.equal(NO_BELL.includes(s.name), false, d.title + " has " + s.name);
 }
 
 // The trainer's lines: praise changes each round, the last block gets its own push, and the clock calls come once.

@@ -360,5 +360,75 @@
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": false
+  },
+  "male-kettlebell-deadlift": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.292,
+    "loopStart": 0,
+    "loopEnd": 3.292,
+    "repPeaks": [
+      3.19
+    ],
+    "allRepPeaks": [
+      3.19
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-kettlebell-hip-bridge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.042,
+    "loopStart": 0,
+    "loopEnd": 3.042,
+    "repPeaks": [
+      2.94
+    ],
+    "allRepPeaks": [
+      2.94
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-kettlebell-hip-bridge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.042,
+    "loopStart": 0,
+    "loopEnd": 3.042,
+    "repPeaks": [
+      2.94
+    ],
+    "allRepPeaks": [
+      2.94
+    ],
+    "switchSidesHalfway": false
+  },
+  "female-around-the-world": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 1.958,
+    "loopStart": 0,
+    "loopEnd": 1.958,
+    "repPeaks": [
+      1.86
+    ],
+    "allRepPeaks": [
+      1.86
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-around-the-world": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 1.917,
+    "loopStart": 0,
+    "loopEnd": 1.917,
+    "repPeaks": [
+      1.82
+    ],
+    "allRepPeaks": [
+      1.82
+    ],
+    "switchSidesHalfway": false
   }
 }

@@ -10,6 +10,8 @@ const names = [
   "Deadlift to row",
   "Plank pull-through",
   "Hip bridge",
+  "Kettlebell hip bridge",
+  "Around the world",
   "Halo",
   "Arm circles",
   "Bodyweight squat",

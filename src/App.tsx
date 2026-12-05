@@ -175,6 +175,7 @@ const MUSCLE: Record<string, string> = {
 const MUSCLE_ALIAS: Record<string, string> = {
   "Hip bridges": "Hip bridge",
   "Glute bridge": "Hip bridge",
+  "Kettlebell hip bridge": "Hip bridge",
   "Halos, light bell": "Halo",
   "Halo, light bell": "Halo",
   "Slow bodyweight squats": "Bodyweight squat",
@@ -288,6 +289,22 @@ const LIBRARY: LibItem[] = [
     subs: [
       ["Single-leg bridge", "A harder version once this feels easy.", "Glutes, hamstrings"],
       ["Hip hinge, no weight", "The standing version of the same motion.", "Glutes, hamstrings"],
+    ],
+  },
+  {
+    name: "Kettlebell hip bridge",
+    muscles: "Glutes, hamstrings",
+    subs: [
+      ["Hip bridge", "The same lift with no bell.", "Glutes, hamstrings"],
+      ["Kettlebell deadlift", "The standing version with the bell.", "Glutes, hamstrings, lower back"],
+    ],
+  },
+  {
+    name: "Around the world",
+    muscles: "Core, shoulders, grip",
+    subs: [
+      ["Halo", "A slower circle around your head.", "Shoulders, upper back, core"],
+      ["Suitcase carry", "Core work with the bell in one hand.", "Side core, grip, shoulders"],
     ],
   },
   {
