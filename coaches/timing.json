@@ -204,5 +204,161 @@
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": false
+  },
+  "male-goblet-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.042,
+    "loopStart": 0,
+    "loopEnd": 2.042,
+    "repPeaks": [
+      1.96
+    ],
+    "allRepPeaks": [
+      1.96
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-hip-hinge-no-weight": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.0,
+    "loopStart": 0,
+    "loopEnd": 5.0,
+    "repPeaks": [
+      4.85
+    ],
+    "allRepPeaks": [
+      4.85
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-hip-bridge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.88
+    ],
+    "allRepPeaks": [
+      3.88
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-suitcase-carry": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 8.042,
+    "loopStart": 0,
+    "loopEnd": 8.042,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "male-halo": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.91
+    ],
+    "allRepPeaks": [
+      2.91
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-deadlift-to-row": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.0,
+    "loopStart": 0,
+    "loopEnd": 5.0,
+    "repPeaks": [
+      2.5,
+      4.85
+    ],
+    "allRepPeaks": [
+      2.5,
+      4.85
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-plank-pull-through": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.0,
+    "loopStart": 0,
+    "loopEnd": 5.0,
+    "repPeaks": [
+      2.5,
+      4.85
+    ],
+    "allRepPeaks": [
+      2.5,
+      4.85
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-bodyweight-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.88
+    ],
+    "allRepPeaks": [
+      3.88
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-arm-circles": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.333,
+    "loopStart": 0,
+    "loopEnd": 2.333,
+    "repPeaks": [
+      2.26
+    ],
+    "allRepPeaks": [
+      2.26
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-hamstring-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 2.875,
+    "loopStart": 0,
+    "loopEnd": 2.875,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "male-hip-flexor-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 3.167,
+    "loopStart": 0,
+    "loopEnd": 3.167,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "male-chest-shoulder-stretch": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 2.208,
+    "loopStart": 0,
+    "loopEnd": 2.208,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": false
   }
 }
