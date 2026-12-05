@@ -53,6 +53,16 @@ const CUES: Record<string, FormCue> = {
     do: "Breathe out and lift your hips until knees, hips, and shoulders make one line.",
     avoid: "Do not overarch your lower back or push through your toes.",
   },
+  "Kettlebell hip bridge": {
+    setup: "On your back, knees bent, feet flat. Rest the bell on your hips and hold it with both hands.",
+    do: "Breathe out and lift your hips until knees, hips, and shoulders make one line. Lower slowly.",
+    avoid: "Do not overarch your lower back, push through your toes, or let the bell roll.",
+  },
+  "Around the world": {
+    setup: "Stand tall, feet under your hips, light bell in one hand, ribs down.",
+    do: "Pass the bell around your waist from hand to hand, in front and behind. Keep your hips still.",
+    avoid: "Do not twist, lean, or rush the handoff behind your back.",
+  },
   Halo: {
     setup: "Hold the sides of the handle at your chest. Light bell, ribs down, elbows close.",
     do: "Circle the bell slowly around your head and keep breathing.",

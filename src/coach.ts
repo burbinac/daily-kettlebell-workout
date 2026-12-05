@@ -51,6 +51,8 @@ const MOVE_SLUG: Record<string, string> = {
   "Hip hinge, no weight": "hip-hinge-no-weight",
   "Kettlebell deadlift": "kettlebell-deadlift",
   "Hip bridge": "hip-bridge",
+  "Kettlebell hip bridge": "kettlebell-hip-bridge",
+  "Around the world": "around-the-world",
   "Suitcase carry": "suitcase-carry",
   Halo: "halo",
   "Overhead press": "overhead-press",
