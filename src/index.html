@@ -263,7 +263,7 @@
   /* 7-day plan, desktop: coach on the left, plan and Start on the right; in a session, clock left and move right. */
   @media (min-width: 1100px) {
     .kb-amrap { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 24px !important; align-items: start; }
-    .kb-amrap > .kb-amrap-title { grid-column: 1 / -1; }
+    .kb-amrap > .kb-amrap-title { grid-column: 1 / -1; } .kb-amrap > .kb-amrap-side { grid-column: 1 / -1; }
     .kb-amrap-plan { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kb-amrap-run { max-width: 1180px !important; display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px !important; align-items: start; }
     .kb-amrap-run > .kb-amrap-top { grid-column: 1 / -1; }
@@ -294,6 +294,26 @@
   .kb-media-toggle button { flex: 1; min-width: 0; height: 36px; border: none; border-radius: 18px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; background: #2F3A47; color: #B7C2D0; padding: 0 8px; }
   .kb-media-toggle button.kb-on { background: #22D3EE; color: #04121A; box-shadow: 0 0 14px rgba(34,211,238,0.4); }
   .kb-choice { display: flex; flex-direction: column; gap: 10px; }
+  .kb-hero { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 62vh; border-radius: 28px; overflow: hidden; background: #050C18; box-shadow: 0 0 32px rgba(34,211,238,0.12); }
+  .kb-hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .kb-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(5,12,24,0) 50%, rgba(5,12,24,0.92) 100%); }
+  .kb-hero-text { position: absolute; left: 20px; right: 20px; bottom: 18px; z-index: 1; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+  .kb-hero-name { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.02em; color: #F3F6FA; }
+  .kb-hero-today { font-size: 16px; font-weight: 600; color: #22D3EE; }
+  .kb-hero-switch { position: absolute; top: 14px; left: 14px; z-index: 1; display: flex; gap: 8px; }
+  .kb-hero-switch button { width: 44px; height: 44px; padding: 0; border-radius: 22px; overflow: hidden; cursor: pointer; border: 2px solid rgba(243,246,250,0.25); background: #0B1420; opacity: 0.7; }
+  .kb-hero-switch button.kb-on { border-color: #22D3EE; opacity: 1; }
+  .kb-hero-switch img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .kb-hero-play { position: absolute; top: 16px; right: 14px; z-index: 1; height: 40px; padding: 0 16px; border: none; border-radius: 20px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; background: rgba(5,12,24,0.6); color: #F3F6FA; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .kb-hero-play:focus-visible, .kb-hero-switch button:focus-visible, .kb-pick-card:focus-visible { outline: 2px solid #22D3EE; outline-offset: 2px; }
+  .kb-pick { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 4px 20px 8px; scrollbar-width: none; }
+  .kb-pick::-webkit-scrollbar { display: none; }
+  .kb-pick-card { flex: 0 0 140px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 0 0 12px; border-radius: 20px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; background: #1B2430; border: 2px solid transparent; }
+  .kb-pick-card.kb-on { border-color: #22D3EE; box-shadow: 0 0 16px rgba(34,211,238,0.3); }
+  .kb-pick-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; margin-bottom: 8px; background: #050C18; }
+  .kb-pick-day { padding: 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #22D3EE; }
+  .kb-pick-title { padding: 0 12px; font-size: 15px; line-height: 19px; font-weight: 700; color: #F3F6FA; }
+  .kb-pick-min { padding: 0 12px; font-size: 13px; color: #9AA6B6; }
   .kb-coach-intro { display: flex; flex-direction: column; gap: 10px; }
   .kb-coach-intro-bar { display: flex; gap: 8px; }
   .kb-coach-intro-bar button { flex: 1; height: 40px; border: none; border-radius: 20px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; background: #2F3A47; color: #F3F6FA; }
@@ -313,9 +333,9 @@
   .kb-full-hud { display: none; }
   @media (orientation: landscape) and (max-height: 500px) {
     body:has(.kb-full-on) { overflow: hidden; }
-    .kb-run.kb-full-on .kb-run-work-demo .kb-coach-frame, .kb-run.kb-full-on .kb-rest-preview .kb-coach-frame { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; height: 100dvh; max-height: none; aspect-ratio: auto; border-radius: 0; background: #000; }
-    .kb-run.kb-full-on .kb-coach-frame video, .kb-run.kb-full-on .kb-coach-poster { object-fit: contain; }
-    .kb-run.kb-full-on .kb-full-hud { display: block; position: fixed; inset: 0; z-index: 61; margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; font: inherit; color: #F3F6FA; transform: none !important; filter: none !important; -webkit-tap-highlight-color: transparent; }
+    .kb-run.kb-full-on .kb-run-work-demo .kb-coach-frame, .kb-run.kb-full-on .kb-rest-preview .kb-coach-frame, .kb-amrap-move.kb-full-on .kb-coach-frame { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; height: 100dvh; max-height: none; aspect-ratio: auto; border-radius: 0; background: #000; }
+    .kb-run.kb-full-on .kb-coach-frame video, .kb-run.kb-full-on .kb-coach-poster, .kb-amrap-move.kb-full-on .kb-coach-frame video, .kb-amrap-move.kb-full-on .kb-coach-poster { object-fit: contain; }
+    .kb-run.kb-full-on .kb-full-hud, .kb-amrap-move.kb-full-on .kb-full-hud { display: block; position: fixed; inset: 0; z-index: 61; margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; font: inherit; color: #F3F6FA; transform: none !important; filter: none !important; -webkit-tap-highlight-color: transparent; }
     .kb-full-hud:focus-visible { outline: 2px solid #22D3EE; outline-offset: -4px; }
     .kb-full-tag { position: absolute; padding: 6px 12px; border-radius: 12px; background: rgba(0,0,0,0.5); font-size: 15px; font-weight: 700; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .kb-full-name { top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); max-width: 50vw; overflow: hidden; text-overflow: ellipsis; }
