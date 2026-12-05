@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, completeStep, parseAmrapLogs, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { AMRAP_DAYS, BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, amrapDayFor, blockOpenLine, clockCue, completeStep, parseAmrapLogs, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { coachDemo, parseTiming } from "./coach";
+import { readFileSync } from "node:fs";
 import type { AmrapLog, BlockPos } from "./amrap";
 
 // Day 1 matches the SOP: A-B-A-B, exact doses, 8 kg start, 3-round target.
@@ -50,5 +52,35 @@ const redo: AmrapLog = { ...entry, effort: "hard" };
 assert.deepEqual(addAmrapLog([entry], redo), [redo]);
 assert.equal(suggestedKg(DAY_1, []), 8);
 assert.equal(suggestedKg(DAY_1, [entry]), 12);
+
+// Seven workouts, one per weekday, each 4 blocks of 5 minutes: 20 minutes of work.
+assert.equal(AMRAP_DAYS.length, 7);
+assert.deepEqual(AMRAP_DAYS.map((d) => d.id), [1, 2, 3, 4, 5, 6, 7]);
+for (const d of AMRAP_DAYS) assert.equal(d.blocks.length * BLOCK_SEC, 20 * 60);
+assert.equal(amrapDayFor(new Date(2026, 11, 4)).weekday, "Fri");
+assert.equal(amrapDayFor(new Date(2026, 11, 6)).weekday, "Sun");
+
+// Every move in every workout has a clip of Lía, and its spoken line is in voice/phrases.json.
+const timing = parseTiming(JSON.parse(readFileSync("src/coaches/timing.json", "utf8")));
+const phrases = JSON.parse(readFileSync("voice/phrases.json", "utf8")) as Record<string, string>;
+for (const d of AMRAP_DAYS) {
+  for (const s of [...d.circuits.A, ...d.circuits.B]) {
+    assert.ok(coachDemo("female", s.name, timing), "no clip for " + s.name);
+    assert.ok(phrases[s.label.toLowerCase()], "no recording for " + s.label);
+  }
+}
+
+// The trainer's lines: praise changes each round, the last block gets its own push, and the clock calls come once.
+assert.equal(roundDoneLine(1), "Round 1 done. Nice work");
+assert.equal(roundDoneLine(2), "Round 2 done. Good job");
+assert.equal(blockOpenLine(DAY_1, 0), "Block 1. Circuit A. Five minutes. 8 kettlebell deadlifts");
+assert.equal(blockOpenLine(DAY_1, 3), "Block 4. Circuit B. Last block, give it everything. 10 two-hand swings");
+assert.equal(clockCue(150.2, 150), "Halfway. Keep moving");
+assert.equal(clockCue(150, 149.8), "");
+assert.equal(clockCue(60.1, 59.9), "One minute left");
+assert.equal(clockCue(10.1, 9.9), "Ten seconds, finish strong");
+for (const line of ["Halfway", "Keep moving", "One minute left", "Ten seconds, finish strong", "Last block, give it everything", "Good job"]) {
+  assert.ok(phrases[line.toLowerCase()], "no recording for " + line);
+}
 
 console.log("amrap checks ok");

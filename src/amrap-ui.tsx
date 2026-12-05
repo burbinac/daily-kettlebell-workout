@@ -1,9 +1,11 @@
-// 7-day plan screen: the day card, the guided 4×5-minute AMRAP session, and the block log.
+// Workout screen: the chosen AMRAP card, the guided 4×5-minute AMRAP session, and the block log.
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { SessionDemo } from "./coach-ui";
+import { coachDemo } from "./coach";
 import type { CoachId } from "./coach";
-import { BLOCK_SEC, BLOCK_START, CHANGEOVER_SEC, KG_CHOICES, SWITCH_SEC, completeStep, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { BLOCK_SEC, BLOCK_START, CHANGEOVER_SEC, KG_CHOICES, SWITCH_SEC, blockOpenLine, clockCue, completeStep, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { rewindMusic } from "./music";
 import type { AmrapBlockLog, AmrapLog, BlockPos, Effort, PlanDay, Step } from "./amrap";
 
 const AQUA = "#22D3EE";
@@ -16,6 +18,8 @@ export interface SoundKit {
   unlock: () => void;
   release: () => void;
   hush: () => void;
+  // Starts or stops the workout beat. It only plays when the user has music switched on.
+  music: (on: boolean) => void;
 }
 
 export interface Palette {
@@ -39,7 +43,7 @@ function clock(sec: number): string {
   return String(Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
 }
 
-function totalLine(results: { rounds: number; extraReps: number }[]): string {
+export function totalLine(results: { rounds: number; extraReps: number }[]): string {
   const rounds = results.reduce((n, r) => n + r.rounds, 0);
   const extra = results.reduce((n, r) => n + r.extraReps, 0);
   return String(rounds) + (rounds === 1 ? " round" : " rounds") + (extra > 0 ? " + " + String(extra) + (extra === 1 ? " rep" : " reps") : "");
@@ -111,6 +115,34 @@ function Chips<T extends string | number>(props: { label: string; options: { id:
   );
 }
 
+// The seven workouts as a sideways row of cards, each with the trainer doing its first move.
+export function WorkoutPicker(props: { days: PlanDay[]; chosenId: number; todayId: number; coach: CoachId; muscleSrc: (name: string) => string; onChoose: (id: number) => void }) {
+  const row = useRef<HTMLDivElement | null>(null);
+  // Opens with the chosen card in view, so today's workout is never off to the side.
+  useEffect(() => {
+    const el = row.current;
+    const card = el ? (el.querySelector(".kb-on") as HTMLElement | null) : null;
+    if (el && card) el.scrollLeft = card.offsetLeft - el.offsetLeft - 20;
+  }, []);
+  return (
+    <div ref={row} className="kb-pick" role="listbox" aria-label="Choose a workout">
+      {props.days.map((d) => {
+        const lead = d.circuits.A[0].name;
+        const clip = coachDemo(props.coach, lead);
+        const on = d.id === props.chosenId;
+        return (
+          <button key={String(d.id)} type="button" role="option" aria-selected={on} className={"kb-pick-card" + (on ? " kb-on" : "")} onClick={() => props.onChoose(d.id)}>
+            <img src={clip ? clip.poster : props.muscleSrc(lead)} alt="" loading="lazy" />
+            <span className="kb-pick-day">{d.id === props.todayId ? "Today" : d.weekday}</span>
+            <span className="kb-pick-title">{d.title}</span>
+            <span className="kb-pick-min">20 min</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AmrapScreen(props: {
   day: PlanDay;
   coach: CoachId;
@@ -143,6 +175,7 @@ export function AmrapScreen(props: {
   const [effort, setEffort] = useState<Effort | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const ticks = useRef(0);
+  const lastBlockLeft = useRef(BLOCK_SEC);
 
   const active = phase === "warmup" || phase === "block" || phase === "changeover" || phase === "cooldown";
   useWakeLock(active);
@@ -151,6 +184,12 @@ export function AmrapScreen(props: {
     if (!active || pausedAt !== null) return;
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
+  }, [active, pausedAt]);
+
+  // The beat plays while the workout runs and stops with a pause.
+  useEffect(() => {
+    sound.music(active && pausedAt === null);
+    return () => sound.music(false);
   }, [active, pausedAt]);
 
   const circuitId = day.blocks[blockIdx];
@@ -173,14 +212,14 @@ export function AmrapScreen(props: {
   }
 
   function startBlock(i: number, at: number) {
-    const first = day.circuits[day.blocks[i]][0];
+    lastBlockLeft.current = BLOCK_SEC;
     setPhase("block");
     setBlockIdx(i);
     setPos(BLOCK_START);
     setBlockStartedAt(at);
     beginStep(at);
     sound.beep(2);
-    say("Block " + String(i + 1) + ". Circuit " + day.blocks[i] + ". Five minutes. " + first.label);
+    say(blockOpenLine(day, i));
   }
 
   function startCooldown(at: number) {
@@ -198,7 +237,7 @@ export function AmrapScreen(props: {
     if (blockIdx < day.blocks.length - 1) {
       setPhase("changeover");
       setChangeoverAt(at);
-      say("Time. Put the bell down. Thirty seconds.");
+      say("Time. Nice work. Put the bell down. Thirty seconds.");
     } else {
       startCooldown(at);
     }
@@ -232,7 +271,7 @@ export function AmrapScreen(props: {
       }
       beginStep(at);
       const next = circuit[adv.pos.moveIdx];
-      say(adv.roundDone ? "Round " + String(adv.pos.rounds) + " done. " + next.label : next.label);
+      say(adv.roundDone ? roundDoneLine(adv.pos.rounds) + ". " + next.label : next.label);
       return;
     }
     const list = phase === "warmup" ? warmSteps : coolSteps;
@@ -263,6 +302,11 @@ export function AmrapScreen(props: {
       endBlock(now);
       return;
     }
+    if (phase === "block") {
+      const cue = clockCue(lastBlockLeft.current, blockLeft);
+      lastBlockLeft.current = blockLeft;
+      if (cue) say(cue);
+    }
     if (phase === "changeover" && changeoverLeft <= 0) {
       startBlock(blockIdx + 1, now);
       return;
@@ -276,6 +320,7 @@ export function AmrapScreen(props: {
 
   function start() {
     sound.unlock();
+    rewindMusic();
     const at = Date.now();
     setNow(at);
     setResults([]);
@@ -335,13 +380,12 @@ export function AmrapScreen(props: {
   if (phase === "idle" || phase === "done") {
     return (
       <div className="kb-amrap" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div className="kb-amrap-title" style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: AQUA }}>{"Day " + String(day.id) + " · " + day.weekday}</div>
-          <div style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: pal.text }}>{day.title}</div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: pal.sub }}>{"4 × 5 min AMRAP · about 21:30 · " + String(suggestedKg(day, props.logs)) + " kg"}</div>
-        </div>
         <div className="kb-amrap-side" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {props.header}
+        </div>
+        <div className="kb-amrap-title" style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ fontSize: 32, lineHeight: "38px", fontWeight: 800, letterSpacing: "-0.02em", color: pal.text }}>{day.title}</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: pal.sub }}>{"20 min AMRAP · 4 × 5 min · " + String(suggestedKg(day, props.logs)) + " kg"}</div>
         </div>
         <div className="kb-amrap-body" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         {phase === "done" && lastLog ? (
@@ -371,9 +415,8 @@ export function AmrapScreen(props: {
         </div>
         {lastLog && phase === "idle" ? <div style={{ fontSize: 14, color: pal.sub, textAlign: "center" }}>{"Last time: " + totalLine(lastLog.blocks) + " · " + lastLog.date}</div> : null}
         <button type="button" style={primary} onClick={start}>
-          {"Start Day " + String(day.id)}
+          Start workout
         </button>
-        <div style={{ fontSize: 13, color: pal.sub, textAlign: "center" }}>Days 2–7 are coming next.</div>
         </div>
       </div>
     );
@@ -452,6 +495,9 @@ export function AmrapScreen(props: {
           ? "Changeover"
           : "Block " + String(blockIdx + 1) + " of 4 · Circuit " + circuitId;
   const nextUp = phase === "block" ? circuit[(pos.moveIdx + 1) % circuit.length] : undefined;
+  // Sideways, the trainer's clip fills the screen and a tap anywhere is the Done button.
+  const fullScreen = !!step && phase !== "changeover" && !!coachDemo(props.coach, step.name);
+  const canTapDone = !!step && step.secs === 0 && !switching && pausedAt === null;
 
   return (
     <div style={overlay}>
@@ -487,8 +533,16 @@ export function AmrapScreen(props: {
         ) : null}
 
         {step && phase !== "changeover" ? (
-          <div className="kb-amrap-move" style={{ ...card, gap: 16 }}>
-            <SessionDemo name={step.name} muscleSrc={props.muscleSrc(step.name)} coach={props.coach} />
+          <div className={"kb-amrap-move" + (fullScreen ? " kb-full-on" : "")} style={{ ...card, gap: 16 }}>
+            <SessionDemo name={step.name} muscleSrc={props.muscleSrc(step.name)} coach={props.coach} playing={pausedAt === null} />
+            {fullScreen ? (
+              <button type="button" className="kb-full-hud" onClick={() => (canTapDone ? completeCurrent(Date.now()) : undefined)} aria-label={canTapDone ? "Done, " + step.label : step.label}>
+                <span className="kb-full-tag kb-full-name">{step.label}</span>
+                <span className="kb-full-tag kb-full-time">{phase === "block" ? clock(blockLeft) : phaseLabel}</span>
+                <span className="kb-full-tag kb-full-reps">{switching ? step.switchLabel : step.secs > 0 ? clock(stepLeft) : "Tap when done"}</span>
+                {pausedAt !== null ? <span className="kb-full-tag kb-full-paused">Paused · Turn upright to resume</span> : null}
+              </button>
+            ) : null}
             <div style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ fontSize: 28, lineHeight: "34px", fontWeight: 800, letterSpacing: "-0.01em" }}>{step.label}</div>
               {step.sides === 2 ? <div style={{ fontSize: 17, fontWeight: 700, color: AQUA }}>{switching ? step.switchLabel : curSide === 0 ? "First side" : "Second side"}</div> : null}

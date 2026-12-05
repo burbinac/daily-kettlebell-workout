@@ -157,11 +157,3 @@ export function coachIntro(coach: CoachId): CoachClip {
   return { src: BASE + coach + "-intro.mp4", poster: BASE + coach + "-intro.jpg" };
 }
 
-// How fast the coach does one rep in a move's clip: the loop's length shared between its reps.
-// Null when the move has no clip, or the clip is a timed hold with no reps to count.
-export function repPaceSec(coach: CoachId, moveName: string, timing: TimingManifest = timingCache): number | null {
-  const clip = coachDemo(coach, moveName, timing);
-  const t = clip && clip.timing;
-  if (!t || t.mode !== "reps" || t.repPeaks.length === 0) return null;
-  return (t.loopEnd - t.loopStart) / t.repPeaks.length;
-}

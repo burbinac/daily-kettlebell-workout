@@ -164,6 +164,32 @@ export function saveAmrapLogs(list: AmrapLog[]): boolean {
   }
 }
 
+// Said when a round is finished, in turn, so the trainer does not repeat herself.
+const ROUND_PRAISE = ["Nice work", "Good job", "Strong round", "Looking strong", "Keep that pace", "You've got this"];
+
+export function roundDoneLine(rounds: number): string {
+  return "Round " + String(rounds) + " done. " + ROUND_PRAISE[(rounds - 1) % ROUND_PRAISE.length];
+}
+
+// How a block opens. The last one asks for everything instead of naming the time.
+export function blockOpenLine(day: PlanDay, blockIdx: number): string {
+  const circuit = day.blocks[blockIdx];
+  const push = blockIdx === day.blocks.length - 1 ? "Last block, give it everything" : "Five minutes";
+  return "Block " + String(blockIdx + 1) + ". Circuit " + circuit + ". " + push + ". " + day.circuits[circuit][0].label;
+}
+
+// The trainer's call as the block clock passes halfway, one minute and ten seconds. Empty in between.
+const CLOCK_CUES: [number, string][] = [
+  [BLOCK_SEC / 2, "Halfway. Keep moving"],
+  [60, "One minute left"],
+  [10, "Ten seconds, finish strong"],
+];
+
+export function clockCue(leftBefore: number, leftNow: number): string {
+  const hit = CLOCK_CUES.find(([at]) => leftBefore > at && leftNow <= at && leftNow > 0);
+  return hit ? hit[1] : "";
+}
+
 // The bell to suggest: the last one logged for this plan day, else the day's start load.
 export function suggestedKg(day: PlanDay, logs: AmrapLog[]): number {
   const last = logs.find((e) => e.dayId === day.id && e.blocks.length > 0);
@@ -171,6 +197,39 @@ export function suggestedKg(day: PlanDay, logs: AmrapLog[]): number {
 }
 
 export const KG_CHOICES = [4, 8, 12, 16];
+
+// A 20-minute AMRAP day built from rows like ["Halo", "5 each way"]. Every move has a coach clip.
+function amrapDay(id: number, weekday: string, title: string, focus: string, a: string[][], b: string[][]): PlanDay {
+  return { id, weekday, title, focus, startKg: 8, targetRounds: 3, circuits: { A: a.map(stepFromRow), B: b.map(stepFromRow) }, blocks: ["A", "B", "A", "B"] };
+}
+
+// The seven workouts to choose from. Monday is Day 1 and Sunday is Day 7.
+export const AMRAP_DAYS: PlanDay[] = [
+  DAY_1,
+  amrapDay(2, "Tue", "Push & Core", "Shoulders, chest, trunk",
+    [["Overhead press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
+    [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Hip bridge", "10 reps"]]),
+  amrapDay(3, "Wed", "Pull & Carry", "Back, grip, trunk",
+    [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase carry", "15 sec each side"]],
+    [["Two-hand swing", "10 reps"], ["Plank pull-through", "4 reps each side"], ["Hip bridge", "10 reps"]]),
+  amrapDay(4, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
+    [["Halo", "5 each way"], ["Bodyweight squat", "8 reps"], ["Hip bridge", "10 reps"]],
+    [["Hip hinge, no weight", "8 reps"], ["Arm circles", "10 each way"], ["Hamstring stretch", "20 sec each leg"]]),
+  amrapDay(5, "Fri", "Full-body fundamentals", "Every main move",
+    [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Overhead press", "4 reps each side"]],
+    [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase carry", "15 sec each side"]]),
+  amrapDay(6, "Sat", "Squat & Core", "Quads, glutes, trunk",
+    [["Goblet squat", "8 reps"], ["Plank pull-through", "4 reps each side"], ["Bodyweight squat", "10 reps"]],
+    [["Goblet squat", "5 reps"], ["Halo", "5 each way"], ["Hip bridge", "12 reps"]]),
+  amrapDay(7, "Sun", "Easy reset", "Light, loosen up",
+    [["Hip hinge, no weight", "8 reps"], ["Halo", "5 each way"], ["Arm circles", "10 each way"]],
+    [["Bodyweight squat", "8 reps"], ["Hip bridge", "10 reps"], ["Hip flexor stretch", "20 sec each side"]]),
+];
+
+// Today's suggested workout: Monday is Day 1, Sunday is Day 7.
+export function amrapDayFor(date: Date): PlanDay {
+  return AMRAP_DAYS[(date.getDay() + 6) % 7];
+}
 
 // The week at a glance (HANDOFF.md §3.2).
 export const AMRAP_WEEK: string[][] = [

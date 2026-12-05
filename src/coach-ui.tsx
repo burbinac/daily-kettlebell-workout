@@ -244,23 +244,19 @@ export function ChoicePreview(props: {
   );
 }
 
-export function CoachIntro(props: { coach: CoachId }) {
+const COACH_NAME: Record<CoachId, string> = { female: "Lía", male: "Leo" };
+
+// Home hero: the trainer fills the top of the screen, with today's workout over the picture.
+// Tapping Play intro plays the intro with sound in place; the small portraits switch trainer.
+export function TrainerHero(props: { coach: CoachId; onCoach: (id: CoachId) => void; today: string }) {
   const clip = coachIntro(props.coach);
   const ref = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     setPlaying(false);
     const v = ref.current;
-    if (v) {
-      v.pause();
-      try {
-        v.currentTime = 0;
-      } catch {
-        // not loaded yet
-      }
-    }
+    if (v) v.pause();
   }, [props.coach]);
-  // One button: Play intro starts it with sound (the tap allows audio on iOS), Pause intro stops it.
   function togglePlay() {
     const v = ref.current;
     if (!v) return;
@@ -270,30 +266,37 @@ export function CoachIntro(props: { coach: CoachId }) {
     }
     v.muted = false;
     const pending = v.play();
-    if (pending && typeof pending.then === "function") {
-      pending.then(() => setPlaying(true)).catch(() => setPlaying(false));
-    }
+    if (pending && typeof pending.catch === "function") pending.catch(() => setPlaying(false));
   }
   return (
-    <div className="kb-coach-intro">
-      <div className="kb-coach-frame">
-        <video
-          ref={ref}
-          src={clip.src}
-          poster={clip.poster}
-          playsInline
-          preload="metadata"
-          aria-label={coachLabel(props.coach) + " coach introduction"}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-        />
+    <div className="kb-hero">
+      <video
+        key={clip.src}
+        ref={ref}
+        src={clip.src}
+        poster={clip.poster}
+        playsInline
+        preload="metadata"
+        aria-label={COACH_NAME[props.coach] + " introduction"}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+      <div className="kb-hero-switch" role="group" aria-label="Trainer">
+        {COACHES.map((opt) => (
+          <button key={opt.id} type="button" className={props.coach === opt.id ? "kb-on" : ""} aria-pressed={props.coach === opt.id} aria-label={COACH_NAME[opt.id]} onClick={() => props.onCoach(opt.id)}>
+            <img src={opt.portrait} alt="" />
+          </button>
+        ))}
       </div>
-      <div className="kb-coach-intro-bar">
-        <button type="button" onClick={togglePlay}>
-          {playing ? "Pause intro" : "Play intro"}
-        </button>
+      <button type="button" className="kb-hero-play" onClick={togglePlay}>
+        {playing ? "Pause" : "Meet " + COACH_NAME[props.coach]}
+      </button>
+      <div className="kb-hero-text">
+        <div className="kb-hero-name">{COACH_NAME[props.coach]}</div>
+        <div className="kb-hero-today">{props.today}</div>
       </div>
     </div>
   );
 }
+
