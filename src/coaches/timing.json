@@ -430,5 +430,19 @@
       1.82
     ],
     "switchSidesHalfway": false
+  },
+  "male-overhead-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      1.7
+    ],
+    "allRepPeaks": [
+      1.7
+    ],
+    "switchSidesHalfway": true
   }
 }
