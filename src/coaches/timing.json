@@ -444,5 +444,25 @@
       1.7
     ],
     "switchSidesHalfway": true
+  },
+  "female-suitcase-march": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 6.0,
+    "loopStart": 0,
+    "loopEnd": 6.0,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
+  },
+  "male-suitcase-march": {
+    "mode": "timed",
+    "fps": 24,
+    "duration": 6.0,
+    "loopStart": 0,
+    "loopEnd": 6.0,
+    "repPeaks": [],
+    "allRepPeaks": [],
+    "switchSidesHalfway": true
   }
 }

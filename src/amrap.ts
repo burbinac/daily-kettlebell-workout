@@ -53,7 +53,7 @@ export const DAY_1: PlanDay = {
     B: [
       reps("Two-hand swing", 10, "10 two-hand swings"),
       reps("Goblet squat", 5, "5 goblet squats"),
-      timedEachSide("Suitcase carry", 15, "Suitcase carry, 15 s each side"),
+      timedEachSide("Suitcase march", 15, "Suitcase march, 15 s each side"),
     ],
   },
   blocks: ["A", "B", "A", "B"],
@@ -210,20 +210,20 @@ export const AMRAP_DAYS: PlanDay[] = [
     [["Overhead press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
     [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]]),
   amrapDay(3, "Wed", "Pull & Carry", "Back, grip, trunk",
-    [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase carry", "15 sec each side"]],
+    [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase march", "15 sec each side"]],
     [["Two-hand swing", "10 reps"], ["Plank pull-through", "4 reps each side"], ["Kettlebell hip bridge", "10 reps"]]),
   amrapDay(4, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
     [["Halo", "5 each way"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]],
-    [["Kettlebell deadlift", "8 reps"], ["Around the world", "5 each way"], ["Suitcase carry", "15 sec each side"]]),
+    [["Kettlebell deadlift", "8 reps"], ["Around the world", "5 each way"], ["Suitcase march", "15 sec each side"]]),
   amrapDay(5, "Fri", "Full-body fundamentals", "Every main move",
     [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Overhead press", "4 reps each side"]],
-    [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase carry", "15 sec each side"]]),
+    [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase march", "15 sec each side"]]),
   amrapDay(6, "Sat", "Squat & Core", "Quads, glutes, trunk",
     [["Goblet squat", "8 reps"], ["Plank pull-through", "4 reps each side"], ["Around the world", "5 each way"]],
     [["Goblet squat", "5 reps"], ["Halo", "5 each way"], ["Kettlebell hip bridge", "12 reps"]]),
   amrapDay(7, "Sun", "Easy reset", "Light, loosen up",
     [["Kettlebell deadlift", "8 reps"], ["Halo", "5 each way"], ["Around the world", "5 each way"]],
-    [["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"], ["Suitcase carry", "15 sec each side"]]),
+    [["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"], ["Suitcase march", "15 sec each side"]]),
 ];
 
 // Today's suggested workout: Monday is Day 1, Sunday is Day 7.
