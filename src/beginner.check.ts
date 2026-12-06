@@ -20,6 +20,18 @@ const names = [
   "Hamstring stretch",
   "Hip flexor stretch",
   "Chest and shoulder stretch",
+  "One-arm swing",
+  "Kettlebell clean",
+  "Racked squat",
+  "Single-arm row",
+  "Push press",
+  "Goblet reverse lunge",
+  "Kettlebell snatch",
+  "Turkish get-up",
+  "Clean and press",
+  "Windmill",
+  "Thruster",
+  "Single-leg deadlift",
 ];
 
 names.forEach((name) => {

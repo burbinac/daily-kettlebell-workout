@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { AMRAP_DAYS, BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, amrapDayFor, blockOpenLine, clockCue, completeStep, parseAmrapLogs, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { ALL_DAYS, LEVEL_DAYS, BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, amrapDayFor, blockOpenLine, clockCue, completeStep, parseAmrapLogs, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
 import { coachDemo, parseTiming } from "./coach";
+import { formCueFor } from "./beginner";
 import { readFileSync } from "node:fs";
 import type { AmrapLog, BlockPos } from "./amrap";
 
@@ -53,26 +54,33 @@ assert.deepEqual(addAmrapLog([entry], redo), [redo]);
 assert.equal(suggestedKg(DAY_1, []), 8);
 assert.equal(suggestedKg(DAY_1, [entry]), 12);
 
-// Seven workouts, one per weekday, each 4 blocks of 5 minutes: 20 minutes of work.
-assert.equal(AMRAP_DAYS.length, 7);
-assert.deepEqual(AMRAP_DAYS.map((d) => d.id), [1, 2, 3, 4, 5, 6, 7]);
-for (const d of AMRAP_DAYS) assert.equal(d.blocks.length * BLOCK_SEC, 20 * 60);
+// Seven workouts per level, one per weekday, each 4 blocks of 5 minutes: 20 minutes of work.
+assert.deepEqual(LEVEL_DAYS.beginner.map((d) => d.id), [1, 2, 3, 4, 5, 6, 7]);
+assert.deepEqual(LEVEL_DAYS.intermediate.map((d) => d.id), [11, 12, 13, 14, 15, 16, 17]);
+assert.deepEqual(LEVEL_DAYS.advanced.map((d) => d.id), [21, 22, 23, 24, 25, 26, 27]);
+assert.deepEqual(LEVEL_DAYS.intermediate.map((d) => d.weekday), LEVEL_DAYS.beginner.map((d) => d.weekday));
+assert.deepEqual(LEVEL_DAYS.advanced.map((d) => d.weekday), LEVEL_DAYS.beginner.map((d) => d.weekday));
+for (const d of ALL_DAYS) assert.equal(d.blocks.length * BLOCK_SEC, 20 * 60);
+assert.equal(amrapDayFor(new Date(2026, 11, 4), "advanced").id, 25);
+assert.deepEqual([LEVEL_DAYS.beginner[0].startKg, LEVEL_DAYS.intermediate[0].startKg, LEVEL_DAYS.advanced[0].startKg], [8, 12, 16]);
 assert.equal(amrapDayFor(new Date(2026, 11, 4)).weekday, "Fri");
 assert.equal(amrapDayFor(new Date(2026, 11, 6)).weekday, "Sun");
 
-// Every move in every workout has a clip of Lía, and its spoken line is in voice/phrases.json.
+// Every move in every workout has its spoken line in voice/phrases.json and a form cue.
+// Beginner moves all have a clip of Lía; intermediate and advanced moves are not filmed yet.
 const timing = parseTiming(JSON.parse(readFileSync("src/coaches/timing.json", "utf8")));
 const phrases = JSON.parse(readFileSync("voice/phrases.json", "utf8")) as Record<string, string>;
-for (const d of AMRAP_DAYS) {
+for (const d of ALL_DAYS) {
   for (const s of [...d.circuits.A, ...d.circuits.B]) {
-    assert.ok(coachDemo("female", s.name, timing), "no clip for " + s.name);
+    if (d.id <= 7) assert.ok(coachDemo("female", s.name, timing), "no clip for " + s.name);
     assert.ok(phrases[s.label.toLowerCase()], "no recording for " + s.label);
+    assert.ok(formCueFor(s.name), "no form cue for " + s.name);
   }
 }
 
 // Workouts are kettlebell-only: the no-bell moves stay in the warm-up and cool-down.
 const NO_BELL = ["Hip bridge", "Bodyweight squat", "Arm circles", "Hip hinge, no weight", "Hamstring stretch", "Hip flexor stretch", "Chest and shoulder stretch"];
-for (const d of AMRAP_DAYS) {
+for (const d of ALL_DAYS) {
   for (const s of [...d.circuits.A, ...d.circuits.B]) assert.equal(NO_BELL.includes(s.name), false, d.title + " has " + s.name);
 }
 

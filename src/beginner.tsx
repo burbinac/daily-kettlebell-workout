@@ -103,6 +103,66 @@ const CUES: Record<string, FormCue> = {
     do: "Open your chest gently and breathe in. Keep the stretch mild.",
     avoid: "Do not shrug or push into pain.",
   },
+  "One-arm swing": {
+    setup: "Feet a little wider than your hips. One hand on the handle, free arm out to the side, shoulders square.",
+    do: "Hike the bell back, snap your hips, and breathe out as it floats to chest height. Switch hands each side.",
+    avoid: "Do not let the bell twist your shoulders, lift with your arm, or lean back at the top.",
+  },
+  "Kettlebell clean": {
+    setup: "Bell between your feet, one hand on the handle, hips back, flat back.",
+    do: "Snap your hips and zip the bell up close to your body. Let it roll softly into the rack at your shoulder.",
+    avoid: "Do not swing the bell out in front, let it bang your forearm, or bend your wrist back.",
+  },
+  "Racked squat": {
+    setup: "Bell in the rack at one shoulder, elbow tucked, wrist straight, feet about shoulder width.",
+    do: "Sit between your knees and breathe in. Drive through your heels and breathe out to stand.",
+    avoid: "Do not lean toward the bell, let your elbow flare, or let your heels lift.",
+  },
+  "Single-arm row": {
+    setup: "One foot forward, hinge with a flat back, free forearm on your front thigh, bell hanging under your shoulder.",
+    do: "Breathe out and row your elbow toward your hip. Lower the bell slowly.",
+    avoid: "Do not twist your chest open, round your back, or shrug the bell up.",
+  },
+  "Push press": {
+    setup: "Bell in the rack at your shoulder, wrist straight, feet under your hips.",
+    do: "Dip your knees a little, drive up through your legs, and press the bell overhead. Lower it to the rack.",
+    avoid: "Do not dip forward onto your toes, lean back, or press before your legs have finished.",
+  },
+  "Goblet reverse lunge": {
+    setup: "Bell at your chest, elbows tucked, feet under your hips, chest tall.",
+    do: "Step one foot back and lower until both knees bend. Push through your front heel to stand.",
+    avoid: "Do not let your front knee cave in, lean forward, or drop your back knee hard.",
+  },
+  "Kettlebell snatch": {
+    setup: "Feet a little wider than your hips. One hand on the handle, hips back, flat back.",
+    do: "Hike the bell back, snap your hips, and pull it close up your body. Punch your hand through to a straight arm overhead.",
+    avoid: "Do not swing the bell wide, let it flip onto your forearm, or lean back to catch it.",
+  },
+  "Turkish get-up": {
+    setup: "On your back, bell pressed up in one hand, that knee bent, other arm and leg out to the side.",
+    do: "Eyes on the bell. Roll to your elbow, then your hand, lift your hips, sweep your leg back, and stand. Reverse it slowly.",
+    avoid: "Do not rush, bend the arm holding the bell, or take your eyes off it.",
+  },
+  "Clean and press": {
+    setup: "Bell between your feet, one hand on the handle, hips back, flat back.",
+    do: "Clean the bell to the rack, pause, then breathe out and press it overhead. Lower it to the rack, then the floor.",
+    avoid: "Do not press from a loose rack, lean back, or let the bell swing out in front.",
+  },
+  Windmill: {
+    setup: "Bell locked out overhead in one hand, feet wide, toes turned away from the bell.",
+    do: "Eyes on the bell. Push your hip toward the bell side and slide your free hand down your leg. Stand back up.",
+    avoid: "Do not bend the arm holding the bell, round your back, or go lower than you can control.",
+  },
+  Thruster: {
+    setup: "Bell in the rack at one shoulder, elbow tucked, feet about shoulder width.",
+    do: "Squat down, then drive up and use that push to press the bell overhead in one motion.",
+    avoid: "Do not press before you stand, let your heels lift, or lean away from the bell.",
+  },
+  "Single-leg deadlift": {
+    setup: "Bell in one hand, stand on the opposite leg, that knee soft, hips square.",
+    do: "Hinge forward as your free leg reaches back, flat back, bell close to your standing leg. Breathe out to stand.",
+    avoid: "Do not open your hips to the side, round your back, or rush the balance.",
+  },
 };
 
 const CUE_ALIAS: Record<string, string> = {
