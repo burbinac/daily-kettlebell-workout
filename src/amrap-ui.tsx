@@ -94,7 +94,7 @@ function Stepper(props: { label: string; value: number; min: number; max: number
   );
 }
 
-function Chips<T extends string | number>(props: { label: string; options: { id: T; text: string }[]; value: T | null; onChange: (v: T) => void; palette: Palette }) {
+export function Chips<T extends string | number>(props: { label: string; options: { id: T; text: string }[]; value: T | null; onChange: (v: T) => void; palette: Palette }) {
   return (
     <div role="group" aria-label={props.label} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
       {props.options.map((o) => {

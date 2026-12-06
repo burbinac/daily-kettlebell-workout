@@ -6,9 +6,9 @@ import { duckMusic, loadMusic, saveMusic, shareSoundWithOtherApps, startMusic, s
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachPicker, TrainerHero, useCoachTiming } from "./coach-ui";
 import { loadVoiceClips } from "./voice-loader";
-import { AMRAP_DAYS, AMRAP_WEEK, addAmrapLog, amrapDayFor, loadAmrapLogs, saveAmrapLogs } from "./amrap";
-import type { AmrapLog } from "./amrap";
-import { AmrapScreen, WorkoutPicker, totalLine } from "./amrap-ui";
+import { ALL_DAYS, AMRAP_WEEK, LEVELS, LEVEL_DAYS, addAmrapLog, amrapDayFor, loadAmrapLogs, loadLevel, saveAmrapLogs, saveLevel } from "./amrap";
+import type { AmrapLog, Level } from "./amrap";
+import { AmrapScreen, Chips, WorkoutPicker, totalLine } from "./amrap-ui";
 
 type Tab = "workout" | "timer" | "videos" | "library" | "progress" | "photos" | "plan";
 
@@ -145,6 +145,7 @@ function canSave(): boolean {
 
 interface LibItem {
   name: string;
+  level: Level;
   muscles: string;
   image?: string;
   photoNote?: string;
@@ -177,6 +178,11 @@ const MUSCLE_ALIAS: Record<string, string> = {
   "Glute bridge": "Hip bridge",
   "Kettlebell hip bridge": "Hip bridge",
   "Suitcase march": "Suitcase carry",
+  "One-arm swing": "Two-hand swing",
+  "Racked squat": "Goblet squat",
+  "Single-arm row": "Deadlift to row",
+  "Push press": "Overhead press",
+  "Single-leg deadlift": "Kettlebell deadlift",
   "Halos, light bell": "Halo",
   "Halo, light bell": "Halo",
   "Slow bodyweight squats": "Bodyweight squat",
@@ -190,9 +196,12 @@ Object.keys(MUSCLE_ALIAS).forEach((k: string) => {
   if (!MUSCLE[k] && MUSCLE[MUSCLE_ALIAS[k]]) MUSCLE[k] = MUSCLE[MUSCLE_ALIAS[k]];
 });
 
+const LEVEL_LABEL: Record<Level, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+
 const LIBRARY: LibItem[] = [
   {
     name: "Two-hand swing",
+    level: "beginner",
     muscles: "Glutes, hamstrings, lower back",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Kettlebell_swing_with_arms_fully_extended.jpg/960px-Kettlebell_swing_with_arms_fully_extended.jpg",
     credit: "Taco Fleur, CC BY-SA 4.0, Wikimedia Commons",
@@ -205,6 +214,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Goblet squat",
+    level: "beginner",
     muscles: "Quads, glutes",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Kettle_bell_squats.jpg/960px-Kettle_bell_squats.jpg",
     credit: "Tyler Read, CC BY 2.0, Wikimedia Commons",
@@ -217,6 +227,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Suitcase carry",
+    level: "beginner",
     muscles: "Grip, side core, upper back",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Farmer%27s_walk.jpg/960px-Farmer%27s_walk.jpg",
     photoNote: "The photo shows a two-handed farmer's walk, the closest loaded carry I could find a free photo of.",
@@ -230,6 +241,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Suitcase march",
+    level: "beginner",
     muscles: "Side core, grip, hip flexors",
     subs: [
       ["Suitcase carry", "The walking version, if you have the room.", "Grip, side core, upper back"],
@@ -238,6 +250,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Overhead press",
+    level: "beginner",
     muscles: "Shoulders, triceps",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Kettlebell_Half_Snatch_11_Lockout_-_Fixation.jpg/960px-Kettlebell_Half_Snatch_11_Lockout_-_Fixation.jpg",
     photoNote: "The photo shows the locked-out top position, which is where a press ends.",
@@ -251,6 +264,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Kettlebell deadlift",
+    level: "beginner",
     muscles: "Glutes, hamstrings, lower back",
     image: "https://upload.wikimedia.org/wikipedia/commons/3/31/DumbbellDeadlift.JPG",
     photoNote: "The photo uses dumbbells, but the form is the same: flat back, hips back, stand tall.",
@@ -264,6 +278,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Deadlift to row",
+    level: "beginner",
     muscles: "Upper back, lats, biceps",
     image: "https://upload.wikimedia.org/wikipedia/commons/6/67/DumbbellBentOverRow.JPG",
     photoNote: "The photo shows a bench-supported one-arm row with a dumbbell, the same pulling motion.",
@@ -277,6 +292,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Plank pull-through",
+    level: "beginner",
     muscles: "Abs, side core, shoulders",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Plank.jpg/960px-Plank.jpg",
     photoNote: "The photo shows the plank position you start the pull-through from.",
@@ -290,6 +306,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Hip bridge",
+    level: "beginner",
     muscles: "Glutes, hamstrings",
     image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Glute-bridge.png/960px-Glute-bridge.png",
     photoNote: "The photo's captions are in Danish and name the glutes and hamstrings.",
@@ -302,6 +319,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Kettlebell hip bridge",
+    level: "beginner",
     muscles: "Glutes, hamstrings",
     subs: [
       ["Hip bridge", "The same lift with no bell.", "Glutes, hamstrings"],
@@ -310,6 +328,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Around the world",
+    level: "beginner",
     muscles: "Core, shoulders, grip",
     subs: [
       ["Halo", "A slower circle around your head.", "Shoulders, upper back, core"],
@@ -318,6 +337,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Halo",
+    level: "beginner",
     muscles: "Shoulders, upper back, core",
     subs: [
       ["Arm circles", "No weight needed.", "Shoulders, upper back"],
@@ -326,6 +346,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Arm circles",
+    level: "beginner",
     muscles: "Shoulders, upper back",
     subs: [
       ["Halo, light bell", "A little load for the same shoulder motion.", "Shoulders, upper back, core"],
@@ -334,6 +355,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Bodyweight squat",
+    level: "beginner",
     muscles: "Quads, glutes, inner thighs",
     subs: [
       ["Box or chair squat", "Sit to a seat and stand back up.", "Quads, glutes"],
@@ -342,6 +364,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Hip hinge, no weight",
+    level: "beginner",
     muscles: "Hamstrings, glutes, lower back",
     subs: [
       ["Wall hip hinge", "Push your hips back to touch a wall behind you.", "Hamstrings, glutes"],
@@ -350,6 +373,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Hamstring stretch",
+    level: "beginner",
     muscles: "Hamstrings, calves",
     subs: [
       ["Lying hamstring stretch with a towel", "Lie on your back and pull one straight leg up gently.", "Hamstrings"],
@@ -358,6 +382,7 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Hip flexor stretch",
+    level: "beginner",
     muscles: "Hip flexors, front of the thigh",
     subs: [
       ["Standing lunge stretch", "No kneeling, so it is easier on your knees.", "Hip flexors, quads"],
@@ -366,10 +391,119 @@ const LIBRARY: LibItem[] = [
   },
   {
     name: "Chest and shoulder stretch",
+    level: "beginner",
     muscles: "Chest, front of the shoulders",
     subs: [
       ["Doorway chest stretch", "Forearm on a door frame, step gently through.", "Chest, front shoulders"],
       ["Towel stretch behind your back", "Hold a towel wide if your hands do not reach.", "Chest, front shoulders"],
+    ],
+  },
+  {
+    name: "One-arm swing",
+    level: "intermediate",
+    muscles: "Glutes, hamstrings, grip, side core",
+    subs: [
+      ["Two-hand swing", "Both hands on the bell, so it is easier to control.", "Glutes, hamstrings, lower back"],
+      ["Kettlebell deadlift", "The same hinge done slowly.", "Glutes, hamstrings, lower back"],
+    ],
+  },
+  {
+    name: "Kettlebell clean",
+    level: "intermediate",
+    muscles: "Glutes, hamstrings, upper back, grip",
+    subs: [
+      ["One-arm swing", "The same hip snap without bringing the bell to your shoulder.", "Glutes, hamstrings, grip"],
+      ["Kettlebell deadlift", "The same lift off the floor, done slowly.", "Glutes, hamstrings, lower back"],
+    ],
+  },
+  {
+    name: "Racked squat",
+    level: "intermediate",
+    muscles: "Quads, glutes, side core",
+    subs: [
+      ["Goblet squat", "Both hands on the bell at your chest.", "Quads, glutes"],
+      ["Bodyweight squat", "No load while you learn the pattern.", "Quads, glutes, inner thighs"],
+    ],
+  },
+  {
+    name: "Single-arm row",
+    level: "intermediate",
+    muscles: "Lats, upper back, biceps",
+    subs: [
+      ["Deadlift to row", "Stand up between rows to rest your back.", "Upper back, lats, biceps"],
+      ["Bench-supported one-arm row", "Your free hand on a bench takes strain off your back.", "Lats, upper back, biceps"],
+    ],
+  },
+  {
+    name: "Push press",
+    level: "intermediate",
+    muscles: "Shoulders, triceps, quads",
+    subs: [
+      ["Overhead press", "No leg drive, with a lighter bell.", "Shoulders, triceps"],
+      ["Half-kneeling press", "Kneeling keeps your lower back from arching.", "Shoulders, triceps"],
+    ],
+  },
+  {
+    name: "Goblet reverse lunge",
+    level: "intermediate",
+    muscles: "Quads, glutes, hamstrings",
+    subs: [
+      ["Goblet squat", "Both feet stay on the floor.", "Quads, glutes"],
+      ["Supported split squat", "One leg at a time, holding something for balance.", "Quads, glutes"],
+    ],
+  },
+  {
+    name: "Kettlebell snatch",
+    level: "advanced",
+    muscles: "Glutes, hamstrings, shoulders, grip",
+    subs: [
+      ["One-arm swing", "The same hip snap, stopping at chest height.", "Glutes, hamstrings, grip"],
+      ["Clean and press", "Two steps to get the bell overhead instead of one.", "Glutes, shoulders, triceps"],
+    ],
+  },
+  {
+    name: "Turkish get-up",
+    level: "advanced",
+    muscles: "Shoulders, core, glutes",
+    subs: [
+      ["Windmill", "Overhead stability without getting down to the floor.", "Side core, shoulders, hamstrings"],
+      ["Overhead press", "Shoulder strength with both feet planted.", "Shoulders, triceps"],
+    ],
+  },
+  {
+    name: "Clean and press",
+    level: "advanced",
+    muscles: "Glutes, shoulders, triceps, upper back",
+    subs: [
+      ["Kettlebell clean", "Stop at the rack.", "Glutes, hamstrings, upper back, grip"],
+      ["Overhead press", "Press only, from the rack.", "Shoulders, triceps"],
+    ],
+  },
+  {
+    name: "Windmill",
+    level: "advanced",
+    muscles: "Side core, shoulders, hamstrings",
+    subs: [
+      ["Halo", "Shoulder and core work with both hands on the bell.", "Shoulders, upper back, core"],
+      ["Suitcase march", "Side-core work standing tall.", "Side core, grip, hip flexors"],
+    ],
+  },
+  {
+    name: "Thruster",
+    level: "advanced",
+    muscles: "Quads, glutes, shoulders, triceps",
+    subs: [
+      ["Racked squat", "The squat on its own.", "Quads, glutes, side core"],
+      ["Push press", "The press on its own, with a small knee dip.", "Shoulders, triceps, quads"],
+    ],
+  },
+  {
+    name: "Single-leg deadlift",
+    level: "advanced",
+    muscles: "Hamstrings, glutes, balance",
+    subs: [
+      ["Kettlebell deadlift", "Both feet on the floor.", "Glutes, hamstrings, lower back"],
+      ["Goblet reverse lunge", "One-leg work with more balance.", "Quads, glutes, hamstrings"],
     ],
   },
 ];
@@ -1549,9 +1683,11 @@ export default function App() {
   const [progRange, setProgRange] = useState<number>(7);
   const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
   const [amrapLogs, setAmrapLogs] = useState<AmrapLog[]>(() => loadAmrapLogs());
-  const todayAmrap = amrapDayFor(new Date());
+  const [level, setLevel] = useState<Level>(() => loadLevel());
+  const [libLevel, setLibLevel] = useState<Level | "all">("all");
+  const todayAmrap = amrapDayFor(new Date(), level);
   const [amrapId, setAmrapId] = useState<number>(todayAmrap.id);
-  const chosenAmrap = AMRAP_DAYS.find((d) => d.id === amrapId) || todayAmrap;
+  const chosenAmrap = LEVEL_DAYS[level].find((d) => d.id === amrapId) || todayAmrap;
   useEffect(() => {
     if (!zoom) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1751,6 +1887,9 @@ export default function App() {
     { id: "plan", label: "Plan" },
   ];
 
+  const chipPalette = { base: theme.bg.base, subtle: theme.bg.subtle, fill: theme.fill.secondary, text: theme.text.primary, sub: theme.text.secondary, shadow: theme.shadow.card };
+  const levelOptions = LEVELS.map((l) => ({ id: l.id, text: l.label }));
+
   const amrapScreen = () => (
     <AmrapScreen
       key={chosenAmrap.id}
@@ -1759,14 +1898,15 @@ export default function App() {
       header={
         <div style={{ display: "contents" }}>
           <TrainerHero coach={coach} onCoach={(id: CoachId) => { setCoach(id); saveCoach(id); }} today={"Today · " + todayAmrap.title} />
-          <WorkoutPicker days={AMRAP_DAYS} chosenId={chosenAmrap.id} todayId={todayAmrap.id} coach={coach} muscleSrc={thumbOf} onChoose={setAmrapId} />
+          <Chips label="Level" options={levelOptions} value={level} onChange={(next: Level) => { setLevel(next); saveLevel(next); }} palette={chipPalette} />
+          <WorkoutPicker days={LEVEL_DAYS[level]} chosenId={chosenAmrap.id} todayId={todayAmrap.id} coach={coach} muscleSrc={thumbOf} onChoose={setAmrapId} />
         </div>
       }
       warmup={WARMUP}
       cooldown={COOLDOWN}
       logs={amrapLogs}
       muscleSrc={thumbOf}
-      palette={{ base: theme.bg.base, subtle: theme.bg.subtle, fill: theme.fill.secondary, text: theme.text.primary, sub: theme.text.secondary, shadow: theme.shadow.card }}
+      palette={chipPalette}
       sound={{ speak: speakRecorded, beep, tick, unlock: unlockAudio, release: releaseAudio, hush, music: (on: boolean) => (on && music ? startMusic(ensureCtx()) : stopMusic(audioCtx)) }}
       onSave={(entry: AmrapLog) => {
         const next = addAmrapLog(amrapLogs, entry);
@@ -1836,7 +1976,7 @@ export default function App() {
         <div style={eyebrow}>Your week</div>
         <h1 style={bigTitle}>Plan</h1>
         <div style={{ ...subtle, fontSize: 18, lineHeight: "26px", marginTop: 8 }}>
-          Seven 20-minute AMRAP workouts, one for each day. Pick any one you like.
+          Seven 20-minute AMRAP workouts for each level, one for each day. Pick any one you like.
         </div>
       </div>
       <div className="kb-plan-week" style={{ ...card, padding: "4px 20px" }}>
@@ -1867,7 +2007,8 @@ export default function App() {
       >
         Beginner glossary
       </button>
-      {LIBRARY.map((item: LibItem) => {
+      <Chips label="Level" options={[{ id: "all" as Level | "all", text: "All" }, ...levelOptions]} value={libLevel} onChange={setLibLevel} palette={chipPalette} />
+      {LIBRARY.filter((item: LibItem) => libLevel === "all" || item.level === libLevel).map((item: LibItem) => {
         const isOpenL = libOpen === item.name;
         const thumb = MUSCLE[item.name] || item.image || "";
         const thumbIsMuscle = !!MUSCLE[item.name];
@@ -1921,7 +2062,7 @@ export default function App() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{item.name}</div>
-                <div style={{ ...subtle, marginTop: 2 }}>{item.muscles}</div>
+                <div style={{ ...subtle, marginTop: 2 }}>{LEVEL_LABEL[item.level] + " · " + item.muscles}</div>
               </div>
               <div className="kb-lib-chev" style={{ fontSize: 22, color: theme.text.secondary, transform: isOpenL ? "rotate(90deg)" : "none", lineHeight: "22px" }}>{"\u203a"}</div>
             </button>
@@ -2097,7 +2238,7 @@ export default function App() {
   const progressScreen = () => {
     const roundsOf = (entry: AmrapLog): number => entry.blocks.reduce((n: number, b: { rounds: number }) => n + b.rounds, 0);
     const titleOf = (entry: AmrapLog): string => {
-      const found = AMRAP_DAYS.find((d) => d.id === entry.dayId);
+      const found = ALL_DAYS.find((d) => d.id === entry.dayId);
       return found ? found.title : "Workout";
     };
     const last: AmrapLog | undefined = amrapLogs[0];

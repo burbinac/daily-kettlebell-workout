@@ -464,5 +464,177 @@
     "repPeaks": [],
     "allRepPeaks": [],
     "switchSidesHalfway": true
+  },
+  "female-kettlebell-clean": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.125,
+    "loopStart": 0,
+    "loopEnd": 2.125,
+    "repPeaks": [
+      2.04
+    ],
+    "allRepPeaks": [
+      2.04
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-racked-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-single-arm-row": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.958,
+    "loopStart": 0,
+    "loopEnd": 2.958,
+    "repPeaks": [
+      1.48,
+      2.88
+    ],
+    "allRepPeaks": [
+      1.48,
+      2.88
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-goblet-reverse-lunge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-push-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-one-arm-swing": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      1.5,
+      2.92
+    ],
+    "allRepPeaks": [
+      1.5,
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-one-arm-swing": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 1.708,
+    "loopStart": 0,
+    "loopEnd": 1.708,
+    "repPeaks": [
+      1.63
+    ],
+    "allRepPeaks": [
+      1.63
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-kettlebell-clean": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.083,
+    "loopStart": 0,
+    "loopEnd": 2.083,
+    "repPeaks": [
+      2.0
+    ],
+    "allRepPeaks": [
+      2.0
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-racked-squat": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-single-arm-row": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-push-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-goblet-reverse-lunge": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
   }
 }

@@ -64,6 +64,18 @@ const MOVE_SLUG: Record<string, string> = {
   "Hamstring stretch": "hamstring-stretch",
   "Hip flexor stretch": "hip-flexor-stretch",
   "Chest and shoulder stretch": "chest-shoulder-stretch",
+  "One-arm swing": "one-arm-swing",
+  "Kettlebell clean": "kettlebell-clean",
+  "Racked squat": "racked-squat",
+  "Single-arm row": "single-arm-row",
+  "Push press": "push-press",
+  "Goblet reverse lunge": "goblet-reverse-lunge",
+  "Kettlebell snatch": "kettlebell-snatch",
+  "Turkish get-up": "turkish-get-up",
+  "Clean and press": "clean-and-press",
+  Windmill: "windmill",
+  Thruster: "thruster",
+  "Single-leg deadlift": "single-leg-deadlift",
 };
 
 // Clips that shipped before timing.json. They keep looping the whole file until timing.json lists them.

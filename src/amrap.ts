@@ -199,36 +199,116 @@ export function suggestedKg(day: PlanDay, logs: AmrapLog[]): number {
 export const KG_CHOICES = [4, 8, 12, 16];
 
 // A 20-minute AMRAP day built from rows like ["Halo", "5 each way"]. Every move has a coach clip.
-function amrapDay(id: number, weekday: string, title: string, focus: string, a: string[][], b: string[][]): PlanDay {
-  return { id, weekday, title, focus, startKg: 8, targetRounds: 3, circuits: { A: a.map(stepFromRow), B: b.map(stepFromRow) }, blocks: ["A", "B", "A", "B"] };
+function amrapDay(id: number, weekday: string, title: string, focus: string, a: string[][], b: string[][], startKg = 8): PlanDay {
+  return { id, weekday, title, focus, startKg, targetRounds: 3, circuits: { A: a.map(stepFromRow), B: b.map(stepFromRow) }, blocks: ["A", "B", "A", "B"] };
 }
 
-// The seven workouts to choose from. Monday is Day 1 and Sunday is Day 7.
-export const AMRAP_DAYS: PlanDay[] = [
-  DAY_1,
-  amrapDay(2, "Tue", "Push & Core", "Shoulders, chest, trunk",
-    [["Overhead press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
-    [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]]),
-  amrapDay(3, "Wed", "Pull & Carry", "Back, grip, trunk",
-    [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase march", "15 sec each side"]],
-    [["Two-hand swing", "10 reps"], ["Plank pull-through", "4 reps each side"], ["Kettlebell hip bridge", "10 reps"]]),
-  amrapDay(4, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
-    [["Halo", "5 each way"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]],
-    [["Kettlebell deadlift", "8 reps"], ["Around the world", "5 each way"], ["Suitcase march", "15 sec each side"]]),
-  amrapDay(5, "Fri", "Full-body fundamentals", "Every main move",
-    [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Overhead press", "4 reps each side"]],
-    [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase march", "15 sec each side"]]),
-  amrapDay(6, "Sat", "Squat & Core", "Quads, glutes, trunk",
-    [["Goblet squat", "8 reps"], ["Plank pull-through", "4 reps each side"], ["Around the world", "5 each way"]],
-    [["Goblet squat", "5 reps"], ["Halo", "5 each way"], ["Kettlebell hip bridge", "12 reps"]]),
-  amrapDay(7, "Sun", "Easy reset", "Light, loosen up",
-    [["Kettlebell deadlift", "8 reps"], ["Halo", "5 each way"], ["Around the world", "5 each way"]],
-    [["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"], ["Suitcase march", "15 sec each side"]]),
+export type Level = "beginner" | "intermediate" | "advanced";
+
+export const LEVELS: { id: Level; label: string }[] = [
+  { id: "beginner", label: "Beginner" },
+  { id: "intermediate", label: "Intermediate" },
+  { id: "advanced", label: "Advanced" },
 ];
 
-// Today's suggested workout: Monday is Day 1, Sunday is Day 7.
-export function amrapDayFor(date: Date): PlanDay {
-  return AMRAP_DAYS[(date.getDay() + 6) % 7];
+export const LEVEL_KEY = "kettlebell-level-v1";
+
+// Seven workouts per level, Monday to Sunday. Ids never overlap, so a logged workout keeps its level:
+// beginner 1-7, intermediate 11-17, advanced 21-27.
+export const LEVEL_DAYS: Record<Level, PlanDay[]> = {
+  beginner: [
+    DAY_1,
+    amrapDay(2, "Tue", "Push & Core", "Shoulders, chest, trunk",
+      [["Overhead press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
+      [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]]),
+    amrapDay(3, "Wed", "Pull & Carry", "Back, grip, trunk",
+      [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase march", "15 sec each side"]],
+      [["Two-hand swing", "10 reps"], ["Plank pull-through", "4 reps each side"], ["Kettlebell hip bridge", "10 reps"]]),
+    amrapDay(4, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
+      [["Halo", "5 each way"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]],
+      [["Kettlebell deadlift", "8 reps"], ["Around the world", "5 each way"], ["Suitcase march", "15 sec each side"]]),
+    amrapDay(5, "Fri", "Full-body fundamentals", "Every main move",
+      [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Overhead press", "4 reps each side"]],
+      [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase march", "15 sec each side"]]),
+    amrapDay(6, "Sat", "Squat & Core", "Quads, glutes, trunk",
+      [["Goblet squat", "8 reps"], ["Plank pull-through", "4 reps each side"], ["Around the world", "5 each way"]],
+      [["Goblet squat", "5 reps"], ["Halo", "5 each way"], ["Kettlebell hip bridge", "12 reps"]]),
+    amrapDay(7, "Sun", "Easy reset", "Light, loosen up",
+      [["Kettlebell deadlift", "8 reps"], ["Halo", "5 each way"], ["Around the world", "5 each way"]],
+      [["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"], ["Suitcase march", "15 sec each side"]]),
+  ],
+  intermediate: [
+    amrapDay(11, "Mon", "Hinge & Legs", "Glutes, hamstrings, quads, trunk",
+      [["One-arm swing", "8 reps each side"], ["Racked squat", "5 reps each side"], ["Kettlebell hip bridge", "12 reps"]],
+      [["Kettlebell deadlift", "8 reps"], ["Goblet reverse lunge", "5 reps each side"], ["Suitcase march", "15 sec each side"]], 12),
+    amrapDay(12, "Tue", "Push & Core", "Shoulders, chest, trunk",
+      [["Push press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
+      [["Kettlebell clean", "5 reps each side"], ["Goblet squat", "8 reps"], ["Around the world", "5 each way"]], 12),
+    amrapDay(13, "Wed", "Pull & Carry", "Back, grip, trunk",
+      [["Single-arm row", "8 reps each side"], ["One-arm swing", "8 reps each side"], ["Suitcase march", "15 sec each side"]],
+      [["Kettlebell clean", "5 reps each side"], ["Deadlift to row", "6 reps each side"], ["Plank pull-through", "4 reps each side"]], 12),
+    amrapDay(14, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
+      [["Halo", "5 each way"], ["Goblet reverse lunge", "5 reps each side"], ["Around the world", "5 each way"]],
+      [["Kettlebell deadlift", "8 reps"], ["Racked squat", "5 reps each side"], ["Kettlebell hip bridge", "12 reps"]], 12),
+    amrapDay(15, "Fri", "Full-body fundamentals", "Every main move",
+      [["Kettlebell clean", "5 reps each side"], ["Racked squat", "5 reps each side"], ["Push press", "5 reps each side"]],
+      [["One-arm swing", "8 reps each side"], ["Single-arm row", "8 reps each side"], ["Goblet reverse lunge", "5 reps each side"]], 12),
+    amrapDay(16, "Sat", "Squat & Core", "Quads, glutes, trunk",
+      [["Racked squat", "5 reps each side"], ["Plank pull-through", "4 reps each side"], ["Around the world", "5 each way"]],
+      [["Goblet reverse lunge", "5 reps each side"], ["Goblet squat", "8 reps"], ["Halo", "5 each way"]], 12),
+    amrapDay(17, "Sun", "Easy reset", "Light, loosen up",
+      [["Kettlebell deadlift", "8 reps"], ["Halo", "5 each way"], ["Around the world", "5 each way"]],
+      [["Goblet squat", "8 reps"], ["Single-arm row", "8 reps each side"], ["Suitcase march", "15 sec each side"]], 12),
+  ],
+  advanced: [
+    amrapDay(21, "Mon", "Hinge & Legs", "Glutes, hamstrings, quads, trunk",
+      [["Kettlebell snatch", "5 reps each side"], ["Racked squat", "5 reps each side"], ["Single-leg deadlift", "5 reps each side"]],
+      [["One-arm swing", "8 reps each side"], ["Thruster", "5 reps each side"], ["Suitcase march", "15 sec each side"]], 16),
+    amrapDay(22, "Tue", "Push & Core", "Shoulders, chest, trunk",
+      [["Clean and press", "4 reps each side"], ["Windmill", "4 reps each side"], ["Plank pull-through", "4 reps each side"]],
+      [["Push press", "5 reps each side"], ["Thruster", "5 reps each side"], ["Around the world", "5 each way"]], 16),
+    amrapDay(23, "Wed", "Pull & Carry", "Back, grip, trunk",
+      [["Kettlebell snatch", "5 reps each side"], ["Single-arm row", "8 reps each side"], ["Suitcase march", "15 sec each side"]],
+      [["Kettlebell clean", "5 reps each side"], ["Single-leg deadlift", "5 reps each side"], ["Plank pull-through", "4 reps each side"]], 16),
+    amrapDay(24, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
+      [["Turkish get-up", "1 rep each side"], ["Halo", "5 each way"], ["Windmill", "4 reps each side"]],
+      [["Single-leg deadlift", "5 reps each side"], ["Goblet reverse lunge", "5 reps each side"], ["Around the world", "5 each way"]], 16),
+    amrapDay(25, "Fri", "Full-body fundamentals", "Every main move",
+      [["Clean and press", "4 reps each side"], ["Thruster", "5 reps each side"], ["One-arm swing", "8 reps each side"]],
+      [["Kettlebell snatch", "5 reps each side"], ["Racked squat", "5 reps each side"], ["Single-arm row", "8 reps each side"]], 16),
+    amrapDay(26, "Sat", "Squat & Core", "Quads, glutes, trunk",
+      [["Thruster", "5 reps each side"], ["Windmill", "4 reps each side"], ["Goblet reverse lunge", "5 reps each side"]],
+      [["Racked squat", "5 reps each side"], ["Turkish get-up", "1 rep each side"], ["Plank pull-through", "4 reps each side"]], 16),
+    amrapDay(27, "Sun", "Easy reset", "Light, loosen up",
+      [["Turkish get-up", "1 rep each side"], ["Halo", "5 each way"], ["Kettlebell deadlift", "8 reps"]],
+      [["Windmill", "4 reps each side"], ["Goblet squat", "8 reps"], ["Around the world", "5 each way"]], 16),
+  ],
+};
+
+// Every workout of every level, for looking a logged one up by id.
+export const ALL_DAYS: PlanDay[] = LEVELS.flatMap((l) => LEVEL_DAYS[l.id]);
+
+// Today's suggested workout at a level: Monday is the first, Sunday the seventh.
+export function amrapDayFor(date: Date, level: Level = "beginner"): PlanDay {
+  return LEVEL_DAYS[level][(date.getDay() + 6) % 7];
+}
+
+export function loadLevel(): Level {
+  try {
+    const v = localStorage.getItem(LEVEL_KEY);
+    if (v === "intermediate" || v === "advanced") return v;
+  } catch {
+    // preference only
+  }
+  return "beginner";
+}
+
+export function saveLevel(level: Level) {
+  try {
+    localStorage.setItem(LEVEL_KEY, level);
+  } catch {
+    // preference only
+  }
 }
 
 // The week at a glance (HANDOFF.md §3.2).
