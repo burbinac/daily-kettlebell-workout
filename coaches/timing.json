@@ -636,5 +636,145 @@
       2.92
     ],
     "switchSidesHalfway": true
+  },
+  "female-kettlebell-snatch": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.917,
+    "loopStart": 0,
+    "loopEnd": 2.917,
+    "repPeaks": [
+      2.84
+    ],
+    "allRepPeaks": [
+      2.84
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-clean-and-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.92
+    ],
+    "allRepPeaks": [
+      3.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-thruster": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 2.833,
+    "loopStart": 0,
+    "loopEnd": 2.833,
+    "repPeaks": [
+      2.75
+    ],
+    "allRepPeaks": [
+      2.75
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-windmill": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.875,
+    "loopStart": 0,
+    "loopEnd": 5.875,
+    "repPeaks": [
+      5.79
+    ],
+    "allRepPeaks": [
+      5.79
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-single-leg-deadlift": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.92
+    ],
+    "allRepPeaks": [
+      3.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-kettlebell-snatch": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-clean-and-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.92
+    ],
+    "allRepPeaks": [
+      3.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-thruster": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.0,
+    "loopStart": 0,
+    "loopEnd": 3.0,
+    "repPeaks": [
+      2.92
+    ],
+    "allRepPeaks": [
+      2.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-windmill": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 6.0,
+    "loopStart": 0,
+    "loopEnd": 6.0,
+    "repPeaks": [
+      5.92
+    ],
+    "allRepPeaks": [
+      5.92
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-single-leg-deadlift": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 4.0,
+    "loopStart": 0,
+    "loopEnd": 4.0,
+    "repPeaks": [
+      3.92
+    ],
+    "allRepPeaks": [
+      3.92
+    ],
+    "switchSidesHalfway": true
   }
 }
