@@ -776,5 +776,33 @@
       3.92
     ],
     "switchSidesHalfway": true
+  },
+  "female-turkish-get-up": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.375,
+    "loopStart": 0,
+    "loopEnd": 10.375,
+    "repPeaks": [
+      10.29
+    ],
+    "allRepPeaks": [
+      10.29
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-turkish-get-up": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 10.25,
+    "loopStart": 0,
+    "loopEnd": 10.25,
+    "repPeaks": [
+      10.17
+    ],
+    "allRepPeaks": [
+      10.17
+    ],
+    "switchSidesHalfway": true
   }
 }
