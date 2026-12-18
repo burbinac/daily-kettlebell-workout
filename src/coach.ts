@@ -76,6 +76,8 @@ const MOVE_SLUG: Record<string, string> = {
   Windmill: "windmill",
   Thruster: "thruster",
   "Single-leg deadlift": "single-leg-deadlift",
+  "Floor press": "floor-press",
+  "Dead bug": "dead-bug",
 };
 
 // Clips that shipped before timing.json. They keep looping the whole file until timing.json lists them.

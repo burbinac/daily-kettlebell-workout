@@ -163,6 +163,16 @@ const CUES: Record<string, FormCue> = {
     do: "Hinge forward as your free leg reaches back, flat back, bell close to your standing leg. Breathe out to stand.",
     avoid: "Do not open your hips to the side, round your back, or rush the balance.",
   },
+  "Floor press": {
+    setup: "On your back, knees bent, feet flat. Bell at your chest in one hand, upper arm on the floor.",
+    do: "Breathe out and press the bell straight up over your shoulder. Lower it slowly until your elbow touches the floor.",
+    avoid: "Do not bounce your elbow off the floor, bend your wrist back, or arch your lower back.",
+  },
+  "Dead bug": {
+    setup: "On your back, hips and knees bent to 90 degrees, lower back pressed down. Bell held in both hands above your chest.",
+    do: "Breathe out and lower the bell back over your head as far as your ribs stay down. Bring it back above your chest.",
+    avoid: "Do not let your lower back lift off the floor, drop your legs, or hold your breath.",
+  },
 };
 
 const CUE_ALIAS: Record<string, string> = {

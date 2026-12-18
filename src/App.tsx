@@ -399,6 +399,24 @@ const LIBRARY: LibItem[] = [
     ],
   },
   {
+    name: "Floor press",
+    level: "beginner",
+    muscles: "Chest, triceps, shoulders",
+    subs: [
+      ["Overhead press", "Standing, the same pressing muscles.", "Shoulders, triceps"],
+      ["Push-up on your knees", "No bell, the same chest work.", "Chest, triceps"],
+    ],
+  },
+  {
+    name: "Dead bug",
+    level: "beginner",
+    muscles: "Abs, deep core",
+    subs: [
+      ["Plank pull-through", "Core work from a plank.", "Abs, obliques, shoulders"],
+      ["Dead bug, no bell", "The same move with empty hands.", "Abs, deep core"],
+    ],
+  },
+  {
     name: "One-arm swing",
     level: "intermediate",
     muscles: "Glutes, hamstrings, grip, side core",

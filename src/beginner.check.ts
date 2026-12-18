@@ -32,6 +32,8 @@ const names = [
   "Windmill",
   "Thruster",
   "Single-leg deadlift",
+  "Floor press",
+  "Dead bug",
 ];
 
 names.forEach((name) => {

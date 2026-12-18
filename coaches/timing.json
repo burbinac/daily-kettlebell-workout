@@ -804,5 +804,61 @@
       10.17
     ],
     "switchSidesHalfway": true
+  },
+  "female-floor-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.958,
+    "loopStart": 0,
+    "loopEnd": 3.958,
+    "repPeaks": [
+      3.88
+    ],
+    "allRepPeaks": [
+      3.88
+    ],
+    "switchSidesHalfway": true
+  },
+  "male-floor-press": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 3.75,
+    "loopStart": 0,
+    "loopEnd": 3.75,
+    "repPeaks": [
+      3.67
+    ],
+    "allRepPeaks": [
+      3.67
+    ],
+    "switchSidesHalfway": true
+  },
+  "female-dead-bug": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.958,
+    "loopStart": 0,
+    "loopEnd": 5.958,
+    "repPeaks": [
+      5.88
+    ],
+    "allRepPeaks": [
+      5.88
+    ],
+    "switchSidesHalfway": false
+  },
+  "male-dead-bug": {
+    "mode": "reps",
+    "fps": 24,
+    "duration": 5.917,
+    "loopStart": 0,
+    "loopEnd": 5.917,
+    "repPeaks": [
+      5.84
+    ],
+    "allRepPeaks": [
+      5.84
+    ],
+    "switchSidesHalfway": false
   }
 }

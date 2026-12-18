@@ -81,7 +81,7 @@ for (const d of ALL_DAYS) {
 // Beginner rotation leans on the upper body: Monday is the leg day; every other day has at most
 // 2 leg moves and at least 2 shoulder, back or arm moves, so legs get days off.
 const LEG_MOVES = ["Kettlebell deadlift", "Goblet squat", "Kettlebell hip bridge", "Two-hand swing"];
-const UPPER_MOVES = ["Overhead press", "Single-arm row", "Deadlift to row", "Plank pull-through", "Halo", "Around the world"];
+const UPPER_MOVES = ["Floor press", "Dead bug", "Overhead press", "Single-arm row", "Deadlift to row", "Plank pull-through", "Halo", "Around the world"];
 for (const d of LEVEL_DAYS.beginner.slice(1)) {
   const names = [...d.circuits.A, ...d.circuits.B].map((s) => s.name);
   assert.ok(names.filter((n) => LEG_MOVES.includes(n)).length <= 2, d.title + " is leg-heavy");
