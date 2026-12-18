@@ -34,6 +34,15 @@ This bundles `src/main.tsx` (React 18 + `src/App.tsx`) with esbuild into `dist/a
 `src/index.html` to `dist/`, and refreshes the root `index.html` and `app.js`. A host with a build
 step can use build command `npm run build` and output directory `dist`.
 
+## Check
+
+```sh
+npm run check
+```
+
+This type-checks `src/` with TypeScript, then runs every `src/*.check.ts` file. Run it before a
+build. It is not part of the deploy.
+
 ## Source layout
 
 - `src/App.tsx` - the app (unchanged from the original page source).

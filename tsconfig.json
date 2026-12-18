@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    // esbuild reads this file too. Left on, this would add "use strict" to the shipped bundle.
+    "alwaysStrict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"],
+    "paths": { "grok/canvas": ["./src/grok-canvas-shim.ts"] }
+  },
+  "include": ["src"]
+}
