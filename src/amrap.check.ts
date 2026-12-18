@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ALL_DAYS, LEVEL_DAYS, BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, amrapDayFor, blockOpenLine, clockCue, completeStep, parseAmrapLogs, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
+import { ALL_DAYS, LEVEL_DAYS, amrapWeek, BLOCK_SEC, BLOCK_START, DAY_1, addAmrapLog, amrapDayFor, blockOpenLine, clockCue, completeStep, parseAmrapLogs, roundDoneLine, secondsLeft, stepFromRow, suggestedKg } from "./amrap";
 import { coachDemo, parseTiming } from "./coach";
 import { formCueFor } from "./beginner";
 import { readFileSync } from "node:fs";
@@ -77,6 +77,18 @@ for (const d of ALL_DAYS) {
     assert.ok(formCueFor(s.name), "no form cue for " + s.name);
   }
 }
+
+// Beginner rotation leans on the upper body: Monday is the leg day; every other day has at most
+// 2 leg moves and at least 2 shoulder, back or arm moves, so legs get days off.
+const LEG_MOVES = ["Kettlebell deadlift", "Goblet squat", "Kettlebell hip bridge", "Two-hand swing"];
+const UPPER_MOVES = ["Overhead press", "Single-arm row", "Deadlift to row", "Plank pull-through", "Halo", "Around the world"];
+for (const d of LEVEL_DAYS.beginner.slice(1)) {
+  const names = [...d.circuits.A, ...d.circuits.B].map((s) => s.name);
+  assert.ok(names.filter((n) => LEG_MOVES.includes(n)).length <= 2, d.title + " is leg-heavy");
+  assert.ok(names.filter((n) => UPPER_MOVES.includes(n)).length >= 2, d.title + " has too little upper body");
+}
+assert.deepEqual(amrapWeek("beginner")[5], ["Sat", "Day 6 · Upper body & Core"]);
+assert.deepEqual(amrapWeek("advanced")[5], ["Sat", "Day 6 · Squat & Core"]);
 
 // Workouts are kettlebell-only: the no-bell moves stay in the warm-up and cool-down.
 const NO_BELL = ["Hip bridge", "Bodyweight squat", "Arm circles", "Hip hinge, no weight", "Hamstring stretch", "Hip flexor stretch", "Chest and shoulder stretch"];

@@ -6,7 +6,7 @@ import { duckMusic, loadMusic, saveMusic, shareSoundWithOtherApps, startMusic, s
 import type { CoachId } from "./coach";
 import { ChoicePreview, CoachPicker, TrainerHero, useCoachTiming } from "./coach-ui";
 import { loadVoiceClips } from "./voice-loader";
-import { ALL_DAYS, AMRAP_WEEK, LEVELS, LEVEL_DAYS, addAmrapLog, amrapDayFor, loadAmrapLogs, loadLevel, saveAmrapLogs, saveLevel } from "./amrap";
+import { ALL_DAYS, LEVELS, LEVEL_DAYS, addAmrapLog, amrapDayFor, amrapWeek, loadAmrapLogs, loadLevel, saveAmrapLogs, saveLevel } from "./amrap";
 import type { AmrapLog, Level } from "./amrap";
 import { AmrapScreen, Chips, WorkoutPicker, totalLine } from "./amrap-ui";
 
@@ -1980,7 +1980,7 @@ export default function App() {
         </div>
       </div>
       <div className="kb-plan-week" style={{ ...card, padding: "4px 20px" }}>
-        {AMRAP_WEEK.map((row: string[], i: number, all: string[][]) => listRow(row[0], row[1], "k" + String(i), i === all.length - 1))}
+        {amrapWeek(level).map((row: string[], i: number, all: string[][]) => listRow(row[0], row[1], "k" + String(i), i === all.length - 1))}
       </div>
       <div style={card}>
         <div style={eyebrow}>Beginner glossary</div>
