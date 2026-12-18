@@ -218,24 +218,24 @@ export const LEVEL_KEY = "kettlebell-level-v1";
 export const LEVEL_DAYS: Record<Level, PlanDay[]> = {
   beginner: [
     DAY_1,
-    amrapDay(2, "Tue", "Push & Core", "Shoulders, chest, trunk",
-      [["Overhead press", "5 reps each side"], ["Halo", "5 each way"], ["Plank pull-through", "4 reps each side"]],
-      [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]]),
-    amrapDay(3, "Wed", "Pull & Carry", "Back, grip, trunk",
-      [["Deadlift to row", "6 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase march", "15 sec each side"]],
-      [["Two-hand swing", "10 reps"], ["Plank pull-through", "4 reps each side"], ["Kettlebell hip bridge", "10 reps"]]),
-    amrapDay(4, "Thu", "Mobility flow", "Hips, shoulders, easy pace",
-      [["Halo", "5 each way"], ["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"]],
-      [["Kettlebell deadlift", "8 reps"], ["Around the world", "5 each way"], ["Suitcase march", "15 sec each side"]]),
+    amrapDay(2, "Tue", "Push & Core", "Chest, shoulders, arms, abs",
+      [["Floor press", "6 reps each side"], ["Overhead press", "5 reps each side"], ["Plank pull-through", "4 reps each side"]],
+      [["Halo", "5 each way"], ["Around the world", "5 each way"], ["Two-hand swing", "10 reps"]]),
+    amrapDay(3, "Wed", "Pull & Carry", "Back, arms, grip, abs",
+      [["Single-arm row", "8 reps each side"], ["Deadlift to row", "6 reps each side"], ["Suitcase march", "15 sec each side"]],
+      [["Dead bug", "8 reps"], ["Halo", "5 each way"], ["Goblet squat", "6 reps"]]),
+    amrapDay(4, "Thu", "Mobility flow", "Shoulders, back, abs, easy pace",
+      [["Halo", "5 each way"], ["Around the world", "5 each way"], ["Kettlebell hip bridge", "10 reps"]],
+      [["Dead bug", "8 reps"], ["Single-arm row", "8 reps each side"], ["Suitcase march", "15 sec each side"]]),
     amrapDay(5, "Fri", "Full-body fundamentals", "Every main move",
-      [["Two-hand swing", "10 reps"], ["Goblet squat", "6 reps"], ["Overhead press", "4 reps each side"]],
-      [["Kettlebell deadlift", "8 reps"], ["Deadlift to row", "5 reps each side"], ["Suitcase march", "15 sec each side"]]),
-    amrapDay(6, "Sat", "Squat & Core", "Quads, glutes, trunk",
-      [["Goblet squat", "8 reps"], ["Plank pull-through", "4 reps each side"], ["Around the world", "5 each way"]],
-      [["Goblet squat", "5 reps"], ["Halo", "5 each way"], ["Kettlebell hip bridge", "12 reps"]]),
+      [["Two-hand swing", "10 reps"], ["Floor press", "6 reps each side"], ["Single-arm row", "8 reps each side"]],
+      [["Goblet squat", "6 reps"], ["Deadlift to row", "5 reps each side"], ["Plank pull-through", "4 reps each side"]]),
+    amrapDay(6, "Sat", "Upper body & Core", "Chest, shoulders, back, arms, abs",
+      [["Overhead press", "5 reps each side"], ["Single-arm row", "8 reps each side"], ["Dead bug", "8 reps"]],
+      [["Floor press", "6 reps each side"], ["Halo", "5 each way"], ["Goblet squat", "8 reps"]]),
     amrapDay(7, "Sun", "Easy reset", "Light, loosen up",
-      [["Kettlebell deadlift", "8 reps"], ["Halo", "5 each way"], ["Around the world", "5 each way"]],
-      [["Goblet squat", "6 reps"], ["Kettlebell hip bridge", "10 reps"], ["Suitcase march", "15 sec each side"]]),
+      [["Halo", "5 each way"], ["Around the world", "5 each way"], ["Goblet squat", "6 reps"]],
+      [["Single-arm row", "8 reps each side"], ["Kettlebell deadlift", "8 reps"], ["Suitcase march", "15 sec each side"]]),
   ],
   intermediate: [
     amrapDay(11, "Mon", "Hinge & Legs", "Glutes, hamstrings, quads, trunk",
@@ -311,13 +311,7 @@ export function saveLevel(level: Level) {
   }
 }
 
-// The week at a glance (HANDOFF.md §3.2).
-export const AMRAP_WEEK: string[][] = [
-  ["Mon", "Day 1 · Hinge & Legs"],
-  ["Tue", "Day 2 · Push & Core"],
-  ["Wed", "Day 3 · Pull & Carry"],
-  ["Thu", "Day 4 · Mobility flow"],
-  ["Fri", "Day 5 · Full-body fundamentals"],
-  ["Sat", "Day 6 · Squat & Core"],
-  ["Sun", "Day 7 · Easy reset"],
-];
+// The week at a glance for one level: weekday and "Day N · title", read from that level's workouts.
+export function amrapWeek(level: Level): string[][] {
+  return LEVEL_DAYS[level].map((d, i) => [d.weekday, "Day " + String(i + 1) + " · " + d.title]);
+}
